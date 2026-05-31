@@ -1,0 +1,19 @@
+# Python virtual environments and caches
+**/__pycache__/
+**/*.pyc
+**/venv/
+.env
+**/backend/.env
+
+# Local OCR debug outputs
+*debug_crop.png
+*debug_preprocessed.png
+backend/debug_crop.png
+backend/debug_preprocessed.png
+
+# CC-CEDICT Database (automatically downloaded on startup)
+backend/cedict_ts.u8
+backend/cedict_1_0_ts_utf-8_mdbg.txt.gz
+
+# Comics folder
+驭灵师/

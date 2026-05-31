@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Manhua OCR Translator",
+  "version": "1.0",
+  "description": "OCR and translate Chinese manhua using local PaddleOCR server.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://localhost:8000/*",
+    "https://translate.googleapis.com/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Translate Manhua"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Manhua OCR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            width: 240px; 
+            padding: 20px; 
+            font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            margin-bottom: 16px;
+        }
+        
+        .title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            background: linear-gradient(135deg, #a5b4fc 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0 0 6px 0;
+            text-transform: uppercase;
+        }
+        
+        .desc {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.4;
+            margin: 0 0 16px 0;
+            text-align: center;
+        }
+        
+        button { 
+            padding: 12px 16px; 
+            cursor: pointer; 
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-weight: 600;
+            font-size: 13px;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            transition: all 0.2s ease;
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        button:hover { 
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(99, 102, 241, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .status-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 16px;
+            font-size: 11px;
+            color: #64748b;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 12px;
+        }
+        
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #64748b;
+            border-radius: 50%;
+            display: inline-block;
+            transition: background-color 0.3s;
+        }
+        
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        
+        .pulse {
+            animation: pulse-dot 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">Manhua OCR</h1>
+        <p class="desc">Drag a selection box over screen text to extract, segment, and translate Chinese characters.</p>
+    </div>
+    
+    <button id="start-btn">Select Screen Text</button>
+    
+    <div class="status-container">
+        <span id="status-dot" class="status-dot pulse"></span>
+        <span id="status-text">Checking server...</span>
+    </div>
+    
+    <script src="popup.js"></script>
+</body>
+</html>
