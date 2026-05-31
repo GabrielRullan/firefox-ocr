@@ -94,7 +94,7 @@ Double-click `index.html` to open it in any web browser. No local web server is 
 - [x] Integrate CC-CEDICT for word-by-word translation.
 - [x] Implement an overlay system to show translation directly over the original text.
 - [x] Implement CBZ batch OCR and interactive standalone reader.
-- [ ] Auto-detection of text bubbles.
+- [x] Auto-detection of text bubbles.
 
 ## License
 

@@ -34,7 +34,7 @@ This document serves as a technical handoff and knowledge base for AI agents wor
 - [x] **Speed Improvements**: Upgraded OCR engine from server to the mobile `PP-OCRv4` lightweight model.
 - [x] **UI Card Overlay**: Created beautiful, responsive HSL styled float cards inside `content.js` to render the English translation alongside collapsible Chinese text.
 - [x] **CC-CEDICT Dictionary Lookup**: Integrated high-speed local parsing of CC-CEDICT (197k+ entries), Maximum Forward Matching (MaxMatch) word segmentation on the backend, and interactive hover tooltip UI cards on the frontend showing pinyin and translations.
-- [ ] **Auto-Bubble Detection**: Research using a custom OpenCV bubble contour detection pipeline to automate screenshot capture.
+- [x] **Auto-Bubble Detection**: Research using a custom OpenCV bubble contour detection pipeline to automate screenshot capture.
 
 ## Development Commands
 - **Backend**: `python main.py`
