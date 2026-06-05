@@ -44,6 +44,7 @@
             color: var(--text-color);
             overflow: hidden;
             height: 100vh;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
         }
@@ -659,7 +660,7 @@
         /* --- Footer/Pager Navigation --- */
         .footer-nav {
             position: absolute;
-            bottom: 24px;
+            bottom: calc(40px + env(safe-area-inset-bottom, 0px));
             left: 50%;
             transform: translateX(-50%);
             background: rgba(15, 23, 42, 0.85);
@@ -673,13 +674,23 @@
             gap: 16px;
             box-shadow: var(--card-shadow);
             z-index: 80;
-            transition: opacity 0.3s, transform 0.3s;
+            transition: opacity 0.3s, transform 0.3s, left 0.3s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .footer-nav.hidden {
             opacity: 0;
             pointer-events: none;
             transform: translate(-50%, 20px);
+        }
+
+        .drag-handle {
+            display: none;
+        }
+
+        @media (min-width: 769px) {
+            .main-layout.side-panel-open .footer-nav {
+                left: calc(50% - var(--sidebar-width) / 2);
+            }
         }
 
         .page-indicator {
@@ -867,7 +878,7 @@
                 padding: 16px;
             }
             .footer-nav {
-                bottom: 24px; /* Align with bottom when collapsed */
+                bottom: calc(40px + env(safe-area-inset-bottom, 0px)); /* Align with bottom when collapsed */
             }
             .footer-nav.hidden {
                 transform: translate(-50%, 20px);
@@ -877,16 +888,20 @@
             }
             .drag-handle {
                 width: 40px;
-                height: 5px;
-                background: rgba(255, 255, 255, 0.2);
+                height: 6px;
+                background: rgba(255, 255, 255, 0.25);
                 border-radius: 3px;
-                margin: 8px auto 0 auto;
+                margin: 10px auto 2px auto;
                 cursor: grab;
                 display: block;
+                transition: background-color 0.2s;
+            }
+            .drag-handle:hover {
+                background: rgba(255, 255, 255, 0.4);
             }
             .drag-handle:active {
                 cursor: grabbing;
-                background: rgba(255, 255, 255, 0.4);
+                background: rgba(255, 255, 255, 0.5);
             }
         }
         @media (max-width: 600px) {
@@ -1031,9 +1046,14 @@
                     <div class="card-section">
                         <div class="card-label">
                             Original Text
-                            <button class="btn-copy" onclick="copyText('original')" title="Copy Original Text">
-                                <i class="fa-regular fa-copy"></i>
-                            </button>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn-copy" id="btn-tts-original" onclick="speakText('original')" title="Listen to Original Text">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                                <button class="btn-copy" onclick="copyText('original')" title="Copy Original Text">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="ocr-original-text" id="ocr-original-text">
                             <!-- Character spans inserted here -->
@@ -1044,9 +1064,14 @@
                     <div class="card-section" id="section-translation">
                         <div class="card-label">
                             English Translation
-                            <button class="btn-copy" onclick="copyText('translation')" title="Copy Translation">
-                                <i class="fa-regular fa-copy"></i>
-                            </button>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn-copy" id="btn-tts-translation" onclick="speakText('translation')" title="Listen to Translation">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                                <button class="btn-copy" onclick="copyText('translation')" title="Copy Translation">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="ocr-translation-text" id="ocr-translation-text">
                             Translation loading...
@@ -1100,6 +1125,23 @@
                     <option value="fit-width">Fit Width</option>
                     <option value="fit-height">Fit Height</option>
                     <option value="original">Original Size</option>
+                </select>
+            </div>
+            
+            <!-- Speech Speed Option -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Speech (TTS) Speed</span>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <input type="range" id="settings-tts-rate" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateTTSRate(this.value)" style="flex: 1; accent-color: var(--accent-primary);">
+                    <span id="settings-tts-rate-val" style="font-size: 0.9rem; font-family: 'Outfit', sans-serif; min-width: 35px; text-align: right;">1.0x</span>
+                </div>
+            </div>
+            
+            <!-- Speech Voice Option -->
+            <div style="display: flex; flex-direction: column; gap: 8px;" id="settings-tts-voice-container">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Speech (TTS) Voice</span>
+                <select id="settings-tts-voice" onchange="updateTTSVoice(this.value)" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.8); color: var(--text-color); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <option value="">Default System Voice</option>
                 </select>
             </div>
             
@@ -1174,6 +1216,11 @@
         let showBoxes = true;
         let selectedBoxKey = null; // "pageIndex-boxIndex"
         let activePulseTimer = null;
+        let currentUtterance = null;
+        let ttsTypePlaying = null; // 'original' or 'translation' or null
+        let isChangingLayout = false;
+        let availableVoices = [];
+        let selectedVoiceName = localStorage.getItem('reader-tts-voice') || '';
 
         // Cache elements
         const workspace = document.getElementById('workspace');
@@ -1203,6 +1250,31 @@
             
             // Initialize swipe gestures
             initSwipeGestures();
+            
+            // Initialize TTS rate display in settings modal
+            const rate = localStorage.getItem('reader-tts-rate') || '1.0';
+            const rateInput = document.getElementById('settings-tts-rate');
+            if (rateInput) rateInput.value = rate;
+            const rateDisplay = document.getElementById('settings-tts-rate-val');
+            if (rateDisplay) rateDisplay.innerText = `${parseFloat(rate).toFixed(1)}x`;
+            
+            // Setup Speech Voices and listener
+            if (typeof speechSynthesis !== 'undefined') {
+                if (speechSynthesis.onvoiceschanged !== undefined) {
+                    speechSynthesis.onvoiceschanged = loadVoices;
+                }
+                loadVoices();
+            }
+            
+            // Listen to side panel animations to resize image and pager smoothly
+            const sidePanel = document.getElementById('side-panel');
+            if (sidePanel) {
+                sidePanel.addEventListener('transitionend', (e) => {
+                    if (e.propertyName === 'height' || e.propertyName === 'transform') {
+                        handleWindowResize();
+                    }
+                });
+            }
             
             // Initial render
             renderReader();
@@ -1331,23 +1403,32 @@
         function adjustPageSize(container, pageW, pageH) {
             const aspect = pageW / pageH;
             
-            // Available space inside workspace (accounting for paddings)
-            const padding = window.innerWidth <= 768 ? 0 : 48; // No padding on mobile for maximum readability!
-            const wsWidth = workspace.clientWidth - padding;
-            let wsHeight = workspace.clientHeight - padding;
+            const isMobile = window.innerWidth <= 768;
+            const topPadding = isMobile ? 0 : 24;
+            let bottomPadding = isMobile ? 0 : 24;
             
             if (layoutMode === 'horizontal') {
-                // Determine how much vertical space is blocked at the bottom by overlays
                 let footerSpacing = 88; // Default pager height (54px) + offsets
-                
-                // If on mobile (screen width <= 768px)
-                if (window.innerWidth <= 768) {
-                    // On mobile, the side panel overlays the content without shrinking the workspace canvas
-                    footerSpacing = 60; // Just space for pager buttons
+                if (isMobile) {
+                    const sidePanel = document.getElementById('side-panel');
+                    if (sidePanel && !sidePanel.classList.contains('collapsed')) {
+                        footerSpacing = sidePanel.offsetHeight + 60; // side panel + pager
+                    } else {
+                        footerSpacing = 60;
+                    }
                 }
-                
-                wsHeight = wsHeight - footerSpacing;
-                
+                bottomPadding = footerSpacing;
+                workspace.style.paddingBottom = `${bottomPadding}px`;
+                workspace.style.paddingTop = `${topPadding}px`;
+            } else {
+                workspace.style.paddingBottom = `${bottomPadding}px`;
+                workspace.style.paddingTop = `${topPadding}px`;
+            }
+
+            const wsWidth = workspace.clientWidth - (isMobile ? 0 : 48);
+            let wsHeight = workspace.clientHeight - topPadding - bottomPadding;
+            
+            if (layoutMode === 'horizontal') {
                 if (zoomMode === 'fit-page') {
                     // Fit within both width and height
                     if (wsWidth / wsHeight > aspect) {
@@ -1413,6 +1494,7 @@
 
         // Update layouts (Page-by-page or Vertical continuous)
         function setLayoutMode(mode) {
+            isChangingLayout = true;
             layoutMode = mode;
             
             const btnHoriz = document.getElementById('btn-mode-horizontal');
@@ -1443,15 +1525,24 @@
             
             renderReader();
             
+            if (mode === 'vertical') {
+                scrollToPage(currentPageIndex);
+            }
+            
             // If something was selected, try to scroll it into view
             if (selectedBoxKey) {
                 const parts = selectedBoxKey.split('-');
                 scrollToBox(parseInt(parts[0]), parseInt(parts[1]));
             }
+            
+            setTimeout(() => {
+                isChangingLayout = false;
+            }, 300);
         }
 
         // Select an OCR box and render definition details on sidecard
         function selectBox(pIdx, bIdx) {
+            stopTTS();
             // Remove previous active classes
             document.querySelectorAll('.ocr-box.active').forEach(b => b.classList.remove('active'));
 
@@ -1555,6 +1646,12 @@
             // Open sidepanel if it was closed
             const sidePanel = document.getElementById('side-panel');
             sidePanel.classList.remove('collapsed');
+            
+            const mainLayout = document.querySelector('.main-layout');
+            if (mainLayout) {
+                mainLayout.classList.add('side-panel-open');
+            }
+            
             if (window.innerWidth <= 768) {
                 sidePanel.classList.add('state-peek');
                 sidePanel.classList.remove('state-expanded');
@@ -1681,6 +1778,7 @@
         // Pager functions
         function nextPage() {
             if (layoutMode === 'horizontal' && currentPageIndex < window.OCR_DATA.pages.length - 1) {
+                stopTTS();
                 currentPageIndex++;
                 renderReader();
             }
@@ -1688,6 +1786,7 @@
 
         function prevPage() {
             if (layoutMode === 'horizontal' && currentPageIndex > 0) {
+                stopTTS();
                 currentPageIndex--;
                 renderReader();
             }
@@ -1695,6 +1794,7 @@
 
         // Handle browser resize
         function handleWindowResize() {
+            adjustFooterNavPosition();
             if (layoutMode === 'horizontal') {
                 adjustPageSize(hPageContainer, window.OCR_DATA.pages[currentPageIndex].width, window.OCR_DATA.pages[currentPageIndex].height);
             } else {
@@ -1707,9 +1807,36 @@
             }
         }
 
+        // Reposition footer pager above mobile drawer dynamically
+        function adjustFooterNavPosition() {
+            const sidePanel = document.getElementById('side-panel');
+            const footerNav = document.getElementById('footer-nav');
+            if (!footerNav) return;
+            if (window.innerWidth <= 768) {
+                if (sidePanel && !sidePanel.classList.contains('collapsed')) {
+                    const panelHeight = sidePanel.offsetHeight;
+                    footerNav.style.bottom = `${panelHeight + 16}px`;
+                } else {
+                    footerNav.style.bottom = 'calc(40px + env(safe-area-inset-bottom, 0px))';
+                }
+            } else {
+                footerNav.style.bottom = 'calc(40px + env(safe-area-inset-bottom, 0px))';
+            }
+        }
+
+        // Restores active page view when transitioning layouts
+        function scrollToPage(pIdx) {
+            setTimeout(() => {
+                const pageCont = document.getElementById(`page-container-${pIdx}`);
+                if (pageCont) {
+                    pageCont.scrollIntoView({ behavior: 'auto', block: 'start' });
+                }
+            }, 50);
+        }
+
         // Track active page in continuous vertical scroll
         function handleVerticalScroll() {
-            if (layoutMode !== 'vertical') return;
+            if (layoutMode !== 'vertical' || isChangingLayout) return;
 
             // Find which page container is currently in the middle of the viewport (excluding horizontal container)
             const children = Array.from(workspace.querySelectorAll('.page-container:not(#horizontal-page-container)'));
@@ -1834,6 +1961,7 @@
 
         // Navigate search result click
         function goToSearchResult(pIdx, bIdx) {
+            stopTTS();
             // Set current index
             if (layoutMode === 'horizontal') {
                 currentPageIndex = pIdx;
@@ -1892,10 +2020,16 @@
 
         // Close/Collapse side panel
         function closeSidePanel() {
+            stopTTS();
             const sidePanel = document.getElementById('side-panel');
             sidePanel.classList.add('collapsed');
             sidePanel.classList.remove('state-peek', 'state-expanded');
             sidePanel.style.height = ''; // Reset custom style height
+            
+            const mainLayout = document.querySelector('.main-layout');
+            if (mainLayout) {
+                mainLayout.classList.remove('side-panel-open');
+            }
             
             // Remove active box styling
             document.querySelectorAll('.ocr-box.active').forEach(b => b.classList.remove('active'));
@@ -1947,11 +2081,13 @@
                     if (span) span.innerText = 'Hide Boxes';
                 }
             }
+            
+            loadVoices();
         }
         
         // Bottom sheet dragging gestures for mobile devices
-        let touchStartY = 0;
-        let touchStartHeight = 0;
+                let startDragY = 0;
+        let startDragHeight = 0;
         let isDraggingPanel = false;
         
         function initBottomSheetGestures() {
@@ -1961,30 +2097,34 @@
             
             if (!dragHandle || !panelHeader || !sidePanel) return;
             
-            const handleTouchStart = (e) => {
-                if (window.innerWidth > 768) return; // Touch interaction only on mobile
-                touchStartY = e.touches[0].clientY;
-                touchStartHeight = sidePanel.offsetHeight;
+            const onStart = (clientY) => {
+                if (window.innerWidth > 768) return;
+                startDragY = clientY;
+                startDragHeight = sidePanel.offsetHeight;
                 isDraggingPanel = true;
-                sidePanel.style.transition = 'none'; // Disable transition for 1:1 touch response
+                sidePanel.style.transition = 'none';
             };
             
-            const handleTouchMove = (e) => {
+            const onMove = (clientY) => {
                 if (!isDraggingPanel || window.innerWidth > 768) return;
-                const deltaY = e.touches[0].clientY - touchStartY;
-                let newHeight = touchStartHeight - deltaY;
+                const deltaY = clientY - startDragY;
+                let newHeight = startDragHeight - deltaY;
                 
-                // Enforce boundaries
-                const minHeight = 100;
+                const minHeight = 120;
                 const maxHeight = window.innerHeight * 0.9;
                 if (newHeight < minHeight) newHeight = minHeight;
                 if (newHeight > maxHeight) newHeight = maxHeight;
                 
                 sidePanel.style.height = `${newHeight}px`;
-                e.preventDefault(); // Prevent body text scrolling during swipe
+                
+                // Move pager in real time during drag
+                const footerNav = document.getElementById('footer-nav');
+                if (footerNav) {
+                    footerNav.style.bottom = `${newHeight + 16}px`;
+                }
             };
             
-            const handleTouchEnd = (e) => {
+            const onEnd = () => {
                 if (!isDraggingPanel || window.innerWidth > 768) return;
                 isDraggingPanel = false;
                 sidePanel.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s cubic-bezier(0.16, 1, 0.3, 1)';
@@ -1997,26 +2137,58 @@
                 const distToExpanded = Math.abs(currentHeight - expandedHeight);
                 
                 if (currentHeight < 180) {
-                    // Close panel if pulled low
                     closeSidePanel();
                 } else if (distToPeek < distToExpanded) {
-                    // Snap to Peek
                     sidePanel.classList.remove('state-expanded');
                     sidePanel.classList.add('state-peek');
                     sidePanel.style.height = `${peekHeight}px`;
+                    const footerNav = document.getElementById('footer-nav');
+                    if (footerNav) {
+                        footerNav.style.bottom = `${peekHeight + 16}px`;
+                    }
                 } else {
-                    // Snap to Expanded
                     sidePanel.classList.remove('state-peek');
                     sidePanel.classList.add('state-expanded');
                     sidePanel.style.height = `${expandedHeight}px`;
+                    const footerNav = document.getElementById('footer-nav');
+                    if (footerNav) {
+                        footerNav.style.bottom = `${expandedHeight + 16}px`;
+                    }
                 }
+                
+                handleWindowResize();
             };
             
+            // Touch handlers
             [dragHandle, panelHeader].forEach(el => {
-                el.addEventListener('touchstart', handleTouchStart, { passive: false });
-                el.addEventListener('touchmove', handleTouchMove, { passive: false });
-                el.addEventListener('touchend', handleTouchEnd);
+                el.addEventListener('touchstart', (e) => {
+                    onStart(e.touches[0].clientY);
+                }, { passive: true });
+                el.addEventListener('touchmove', (e) => {
+                    onMove(e.touches[0].clientY);
+                    if (e.cancelable) e.preventDefault();
+                }, { passive: false });
+                el.addEventListener('touchend', onEnd);
             });
+            
+            // Mouse handlers for simulation testing on desktop
+            [dragHandle, panelHeader].forEach(el => {
+                el.addEventListener('mousedown', (e) => {
+                    onStart(e.clientY);
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('mouseup', onMouseUp);
+                });
+            });
+            
+            function onMouseMove(e) {
+                onMove(e.clientY);
+            }
+            
+            function onMouseUp() {
+                onEnd();
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+            }
         }
         
         // Page navigation swipe gestures
@@ -2051,20 +2223,159 @@
         workspace.addEventListener('click', (e) => {
             if (layoutMode !== 'horizontal') return;
             
-            // Ensure we aren't tapping on actual interactive elements (buttons, overlays, boxes)
-            if (e.target.closest('.ocr-box') || e.target.closest('button') || e.target.closest('.side-panel') || e.target.closest('header') || e.target.closest('.help-modal')) {
+            // Ensure we aren't tapping on actual interactive elements (buttons, overlays, boxes, footer navigation)
+            if (e.target.closest('.ocr-box') || e.target.closest('button') || e.target.closest('.side-panel') || e.target.closest('header') || e.target.closest('.help-modal') || e.target.closest('.footer-nav')) {
                 return;
             }
             
-            const clickX = e.clientX;
-            const width = window.innerWidth;
+            const rect = workspace.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const wsWidth = rect.width;
             
-            if (clickX < width * 0.3) {
+            if (clickX < wsWidth * 0.3) {
                 prevPage();
-            } else if (clickX > width * 0.7) {
+            } else if (clickX > wsWidth * 0.7) {
                 nextPage();
             }
         });
+
+        // --- Text-to-Speech (TTS) Engine ---
+        function speakText(type) {
+            if (ttsTypePlaying === type) {
+                stopTTS();
+                return;
+            }
+
+            stopTTS();
+
+            let text = "";
+            let lang = "zh-CN"; // Default to Chinese
+
+            if (type === 'original') {
+                text = document.getElementById('ocr-original-text').innerText;
+                const ocrLang = (window.OCR_DATA && window.OCR_DATA.language) ? window.OCR_DATA.language.toLowerCase() : "ch";
+                if (ocrLang === 'ja' || ocrLang === 'jp' || ocrLang === 'japanese') {
+                    lang = "ja-JP";
+                } else if (ocrLang === 'en' || ocrLang === 'english') {
+                    lang = "en-US";
+                } else {
+                    lang = "zh-CN";
+                }
+            } else if (type === 'translation') {
+                text = document.getElementById('ocr-translation-text').innerText;
+                lang = "en-US";
+            }
+
+            if (!text) return;
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            
+            const rate = parseFloat(localStorage.getItem('reader-tts-rate') || '1.0');
+            utterance.rate = rate;
+
+            // Apply custom voice if selected
+            if (selectedVoiceName && availableVoices.length > 0) {
+                const matchedVoice = availableVoices.find(v => v.name === selectedVoiceName);
+                if (matchedVoice) {
+                    utterance.voice = matchedVoice;
+                }
+            } else if (availableVoices.length > 0) {
+                // Auto-fallback: Find the first voice matching the target language prefix
+                const prefix = lang.split('-')[0].toLowerCase();
+                const matchedVoice = availableVoices.find(v => v.lang.toLowerCase().startsWith(prefix));
+                if (matchedVoice) {
+                    utterance.voice = matchedVoice;
+                }
+            }
+
+            const btn = document.getElementById(type === 'original' ? 'btn-tts-original' : 'btn-tts-translation');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-circle-stop"></i>';
+                btn.style.color = '#38bdf8';
+            }
+
+            utterance.onend = () => {
+                resetTTSButtons();
+                currentUtterance = null;
+                ttsTypePlaying = null;
+            };
+
+            utterance.onerror = () => {
+                resetTTSButtons();
+                currentUtterance = null;
+                ttsTypePlaying = null;
+            };
+
+            currentUtterance = utterance;
+            ttsTypePlaying = type;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function stopTTS() {
+            window.speechSynthesis.cancel();
+            resetTTSButtons();
+            currentUtterance = null;
+            ttsTypePlaying = null;
+        }
+
+        function resetTTSButtons() {
+            const btnOrig = document.getElementById('btn-tts-original');
+            if (btnOrig) {
+                btnOrig.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                btnOrig.style.color = '';
+            }
+            const btnTrans = document.getElementById('btn-tts-translation');
+            if (btnTrans) {
+                btnTrans.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                btnTrans.style.color = '';
+            }
+        }
+
+        function updateTTSRate(val) {
+            localStorage.setItem('reader-tts-rate', val);
+            const display = document.getElementById('settings-tts-rate-val');
+            if (display) display.innerText = `${parseFloat(val).toFixed(1)}x`;
+        }
+
+        function updateTTSVoice(val) {
+            selectedVoiceName = val;
+            localStorage.setItem('reader-tts-voice', val);
+        }
+
+        function loadVoices() {
+            if (typeof speechSynthesis === 'undefined') return;
+            
+            availableVoices = speechSynthesis.getVoices();
+            const voiceSelect = document.getElementById('settings-tts-voice');
+            if (!voiceSelect) return;
+            
+            voiceSelect.innerHTML = '<option value="">Default System Voice</option>';
+            
+            const ocrLang = (window.OCR_DATA && window.OCR_DATA.language) ? window.OCR_DATA.language.toLowerCase() : "ch";
+            let langPrefix = "zh";
+            if (ocrLang === 'ja' || ocrLang === 'jp' || ocrLang === 'japanese') {
+                langPrefix = "ja";
+            } else if (ocrLang === 'en' || ocrLang === 'english') {
+                langPrefix = "en";
+            }
+            
+            const filteredVoices = availableVoices.filter(v => {
+                const l = v.lang.toLowerCase();
+                return l.startsWith(langPrefix) || l.startsWith('en');
+            });
+            
+            filteredVoices.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.innerText = `${v.name} (${v.lang})`;
+                if (v.name === selectedVoiceName) {
+                    opt.selected = true;
+                }
+                voiceSelect.appendChild(opt);
+            });
+        }
     </script>
 </body>
 </html>

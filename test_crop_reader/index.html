@@ -1,0 +1,2877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Comic Reader</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #080b10;
+            --container-bg: #0d1117;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-primary: #6366f1;
+            --accent-secondary: #a855f7;
+            --accent-gradient: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            --glass-bg: rgba(15, 23, 42, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            --box-outline-color: rgba(99, 102, 241, 0.4);
+            --box-outline-hover: rgba(168, 85, 247, 0.85);
+            --box-bg-hover: rgba(99, 102, 241, 0.12);
+            --box-pulse-bg: rgba(236, 72, 153, 0.3);
+            --box-pulse-border: #ec4899;
+            --header-height: 70px;
+            --sidebar-width: 400px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header Styling --- */
+        header {
+            height: var(--header-height);
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            background: var(--accent-gradient);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            max-width: 320px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-center {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 6px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* --- Controls & Buttons --- */
+        .btn {
+            background: transparent;
+            color: var(--text-color);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-icon {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .btn-active {
+            background: var(--accent-gradient) !important;
+            border-color: transparent !important;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .toggle-group {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px;
+            border-radius: 8px;
+        }
+
+        .toggle-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-btn.active {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-color);
+        }
+
+        select {
+            background: rgba(15, 23, 42, 0.8);
+            color: var(--text-color);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            outline: none;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+        }
+
+        select:focus {
+            border-color: var(--accent-primary);
+        }
+
+        /* --- Main Layout Container --- */
+        .main-layout {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- Workspace Content --- */
+        .workspace {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: auto;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 24px;
+            scroll-behavior: smooth;
+        }
+
+        /* --- Page Layouts --- */
+        /* Horizontal Mode */
+        .workspace.mode-horizontal {
+            align-items: center;
+            overflow: hidden; /* No scroll, fit to viewport */
+        }
+
+        /* Continuous Vertical Mode */
+        .workspace.mode-vertical {
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+        }
+
+        .page-container {
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            border-radius: 4px;
+            background-color: #000;
+            margin-bottom: 24px; /* Vertical gap */
+            transition: width 0.25s ease, height 0.25s ease;
+        }
+
+        .workspace.mode-horizontal .page-container {
+            margin-bottom: 0;
+        }
+
+        .comic-image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        /* Bounding Box Overlay Layer */
+        .ocr-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Let clicks pass to boxes */
+            z-index: 5;
+        }
+
+        /* Bounding Box div */
+        .ocr-box {
+            position: absolute;
+            pointer-events: auto; /* Clickable */
+            cursor: pointer;
+            border: 1px dashed var(--box-outline-color);
+            background: transparent;
+            border-radius: 4px;
+            transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+        }
+
+        /* Expanded Touch Targets for Mobile Devices */
+        .ocr-box::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            pointer-events: auto;
+        }
+
+        .ocr-box:hover {
+            border-color: var(--box-outline-hover);
+            background-color: var(--box-bg-hover);
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);
+        }
+
+        .ocr-box.active {
+            border-color: var(--accent-secondary);
+            background-color: rgba(168, 85, 247, 0.15);
+            box-shadow: 0 0 16px rgba(168, 85, 247, 0.6);
+        }
+
+        .ocr-box.pulse-highlight {
+            animation: pulse-glow 1.5s infinite alternate;
+            z-index: 10;
+        }
+
+        @keyframes pulse-glow {
+            0% {
+                background-color: rgba(236, 72, 153, 0.1);
+                border-color: var(--box-pulse-border);
+                box-shadow: 0 0 4px rgba(236, 72, 153, 0.4);
+            }
+            100% {
+                background-color: var(--box-pulse-bg);
+                border-color: var(--box-pulse-border);
+                box-shadow: 0 0 20px rgba(236, 72, 153, 0.9);
+            }
+        }
+
+        /* Hide boxes utility */
+        .hide-boxes .ocr-box {
+            border-color: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+        
+        .hide-boxes .ocr-box.active {
+            border-color: var(--accent-secondary) !important;
+            background-color: rgba(168, 85, 247, 0.1) !important;
+        }
+
+        /* --- Premium Panels --- */
+        .side-panel {
+            width: var(--sidebar-width);
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-left: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 90;
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s;
+        }
+
+        .side-panel.collapsed {
+            transform: translateX(100%);
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+        }
+
+        .panel-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        /* --- Definition Card Styling --- */
+        .info-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 40px 20px;
+            gap: 16px;
+        }
+
+        .info-placeholder i {
+            font-size: 2.5rem;
+            opacity: 0.3;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .card-meta .badge {
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .card-section {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .card-label {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-copy {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: color 0.2s;
+        }
+
+        .btn-copy:hover {
+            color: var(--text-color);
+        }
+
+        /* OCR Segmented Words breakdown */
+        .ocr-original-text {
+            font-size: 1.5rem;
+            line-height: 1.6;
+            letter-spacing: 0.05em;
+            color: #fff;
+            word-break: break-all;
+        }
+
+        /* Chinese Interactive Words */
+        .dict-word {
+            position: relative;
+            border-bottom: 2px dashed rgba(99, 102, 241, 0.5);
+            cursor: help;
+            transition: all 0.2s ease;
+            display: inline-block;
+        }
+
+        .dict-word:hover {
+            border-bottom-color: var(--accent-secondary);
+            color: #e0f2fe;
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .ocr-translation-text {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            color: #e2e8f0;
+            font-style: italic;
+        }
+
+        /* Dictionary entries layout list */
+        .dict-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .dict-entry {
+            background: rgba(255, 255, 255, 0.01);
+            border-left: 3px solid var(--accent-primary);
+            padding: 8px 12px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .dict-entry-word {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #fff;
+            margin-bottom: 2px;
+        }
+
+        .dict-entry-pinyin {
+            font-family: 'Outfit', sans-serif;
+            color: #cbd5e1;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+
+        .dict-entry-definitions {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        /* --- Word Hover Tooltip --- */
+        .word-tooltip {
+            position: absolute;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--accent-primary);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-color);
+            font-size: 0.85rem;
+            z-index: 1000;
+            max-width: 250px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+
+        .word-tooltip-pinyin {
+            color: #a5b4fc;
+            font-weight: 500;
+            margin-bottom: 4px;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .word-tooltip-defs {
+            color: #cbd5e1;
+            line-height: 1.3;
+        }
+
+        /* --- Search Drawer --- */
+        .search-drawer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 360px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid var(--glass-border);
+            z-index: 95;
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .search-drawer.open {
+            transform: translateX(0);
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .search-input-wrapper i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+            padding: 10px 16px 10px 36px;
+            border-radius: 8px;
+            outline: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        .search-results-summary {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .search-results-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .search-item {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .search-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .search-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .search-item-page {
+            color: var(--accent-primary);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .search-item-conf {
+            color: var(--text-muted);
+        }
+
+        .search-item-snippet {
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: #cbd5e1;
+            word-break: break-all;
+        }
+
+        .search-item-snippet mark {
+            background: rgba(168, 85, 247, 0.3);
+            color: #f472b6;
+            border-radius: 2px;
+            padding: 0 2px;
+            font-weight: 500;
+        }
+
+        .search-item-translation {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        /* --- Footer/Pager Navigation --- */
+        .footer-nav {
+            position: absolute;
+            bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            padding: 8px 16px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: var(--card-shadow);
+            z-index: 80;
+            transition: opacity 0.3s, transform 0.3s, left 0.3s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .footer-nav.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, 20px);
+        }
+
+        .drag-handle {
+            display: none;
+        }
+
+        @media (min-width: 769px) {
+            .main-layout.side-panel-open .footer-nav {
+                left: calc(50% - var(--sidebar-width) / 2);
+            }
+        }
+
+        .page-indicator {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+
+        /* --- Key bindings help --- */
+        .help-tooltip {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--glass-border);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            z-index: 80;
+            transition: all 0.2s;
+        }
+
+        .help-tooltip:hover {
+            color: var(--text-color);
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        .help-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 400px;
+            z-index: 1000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .help-modal.open {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        .help-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .help-modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .help-modal-header {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .help-shortcut-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9rem;
+        }
+
+        .help-shortcut-key {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        /* --- Scrollbar styling --- */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* --- Responsive Styles for Mobile Support --- */
+        @media (max-width: 768px) {
+            :root {
+                --header-height: 60px;
+            }
+            header {
+                padding: 0 12px;
+            }
+            .header-center {
+                display: none; /* Hide zoom & layout toggle in header on mobile */
+            }
+            h1 {
+                font-size: 1rem;
+                max-width: 150px;
+            }
+            .main-layout {
+                flex-direction: column; /* Stack workspace and side-panel vertically */
+            }
+            .workspace {
+                padding: 0; /* Full screen space for image display */
+            }
+            /* Slide-out Search Drawer covers full screen on mobile */
+            .search-drawer {
+                width: 100%;
+                z-index: 110;
+            }
+            /* Side panel becomes bottom drawer sheet */
+            .side-panel {
+                width: 100%;
+                height: 280px; /* Default height for peek state on mobile */
+                border-left: none;
+                border-top: 1px solid var(--glass-border);
+                box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.3);
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                top: auto; /* reset top layout constraint */
+                transform: translateY(100%); /* Start collapsed/closed */
+                z-index: 120; /* Overlay on top of navigation controls */
+                transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                border-radius: 16px 16px 0 0;
+            }
+            .side-panel.state-peek {
+                height: 280px;
+                transform: translateY(0);
+            }
+            .side-panel.state-expanded {
+                height: 75vh;
+                transform: translateY(0);
+            }
+            .side-panel.collapsed {
+                transform: translateY(100%);
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                top: auto;
+            }
+            .panel-header {
+                padding: 8px 16px 16px 16px;
+            }
+            .panel-body {
+                padding: 16px;
+            }
+            .footer-nav {
+                bottom: calc(40px + env(safe-area-inset-bottom, 0px)); /* Align with bottom when collapsed */
+            }
+            .footer-nav.hidden {
+                transform: translate(-50%, 20px);
+            }
+            #btn-toggle-boxes {
+                display: none !important; /* Hide direct box toggle on mobile to save space */
+            }
+            .drag-handle {
+                width: 40px;
+                height: 6px;
+                background: rgba(255, 255, 255, 0.25);
+                border-radius: 3px;
+                margin: 10px auto 2px auto;
+                cursor: grab;
+                display: block;
+                transition: background-color 0.2s;
+            }
+            .drag-handle:hover {
+                background: rgba(255, 255, 255, 0.4);
+            }
+            .drag-handle:active {
+                cursor: grabbing;
+                background: rgba(255, 255, 255, 0.5);
+            }
+        }
+        @media (max-width: 600px) {
+            header {
+                height: 56px;
+                padding: 0 8px;
+            }
+            .header-left h1 {
+                display: none;
+            }
+            .logo-icon {
+                width: 32px;
+                height: 32px;
+                font-size: 1rem;
+            }
+            #btn-toggle-boxes span {
+                display: none; /* Hide button text, keep only icon */
+            }
+            .btn-icon {
+                width: 32px;
+                height: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Toolbar -->
+    <header>
+        <div class="header-left">
+            <div class="logo-icon">
+                <i class="fa-solid fa-book-open"></i>
+            </div>
+            <div>
+                <h1 id="comic-title">Interactive Comic Reader</h1>
+            </div>
+        </div>
+
+        <div class="header-center">
+            <div class="toggle-group">
+                <button class="toggle-btn active" id="btn-mode-horizontal" onclick="setLayoutMode('horizontal')">
+                    <i class="fa-solid fa-images mr-1"></i> <span>Page Mode</span>
+                </button>
+                <button class="toggle-btn" id="btn-mode-vertical" onclick="setLayoutMode('vertical')">
+                    <i class="fa-solid fa-arrows-up-down mr-1"></i> <span>Scroll Mode</span>
+                </button>
+            </div>
+
+            <select id="select-zoom" onchange="setZoomMode(this.value)">
+                <option value="fit-page">Fit Page</option>
+                <option value="fit-width">Fit Width</option>
+                <option value="fit-height">Fit Height</option>
+                <option value="original">Original Size</option>
+            </select>
+        </div>
+
+        <div class="header-right">
+            <button class="btn" id="btn-toggle-boxes" onclick="toggleBoxes()">
+                <i class="fa-regular fa-square"></i> <span>Show Boxes</span>
+            </button>
+            <button class="btn btn-icon" id="btn-search" onclick="toggleSearchDrawer()">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+            <button class="btn btn-icon" id="btn-settings" onclick="toggleSettingsModal()" title="Settings">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <div class="main-layout">
+        
+        <!-- Search Drawer (Slide-out Left) -->
+        <div class="search-drawer" id="search-drawer">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fa-solid fa-magnifying-glass"></i> Search Archive
+                </div>
+                <button class="btn btn-icon btn-copy" onclick="toggleSearchDrawer()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="panel-body">
+                <div class="search-input-wrapper">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" class="search-input" id="search-input" placeholder="Search text or translations..." oninput="performSearch(this.value)">
+                </div>
+                <div class="search-results-summary" id="search-summary">
+                    Enter text above to search comic pages
+                </div>
+                <div class="search-results-list" id="search-results">
+                    <!-- Search Results will be rendered here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Comic Viewer Workspace -->
+        <div class="workspace mode-horizontal" id="workspace" onscroll="handleVerticalScroll()">
+            <!-- Single page container (Horizontal mode) or multiple (Vertical mode) will be loaded by JS -->
+            <div class="page-container" id="horizontal-page-container">
+                <img class="comic-image" id="comic-img" src="" alt="Comic Page">
+                <div class="ocr-overlay" id="ocr-overlay"></div>
+            </div>
+        </div>
+
+        <!-- Floating Footer Pager (Only in Horizontal Mode) -->
+        <div class="footer-nav" id="footer-nav">
+            <button class="btn btn-icon" id="btn-prev-page" onclick="prevPage()">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <span class="page-indicator" id="page-indicator">Page 1 / 1</span>
+            <button class="btn btn-icon" id="btn-next-page" onclick="nextPage()">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+
+        <!-- Translation Card / Sidebar (Docked Right) -->
+        <div class="side-panel" id="side-panel">
+            <div class="drag-handle" id="side-panel-drag-handle"></div>
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fa-solid fa-language"></i> Translation & Lookup
+                </div>
+                <button class="btn btn-icon btn-copy" onclick="closeSidePanel()" id="btn-close-sidepanel" title="Close Panel" style="border: none;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="panel-body" id="panel-body">
+                <div class="info-placeholder" id="info-placeholder">
+                    <i class="fa-solid fa-arrow-pointer"></i>
+                    <p>Click a highlighted text box on the comic page to show translation & dictionary breakdown.</p>
+                </div>
+                
+                <!-- Main detail container (Hidden initially) -->
+                <div id="card-details" style="display: none;">
+                    <div class="card-meta">
+                        <span id="card-meta-page">Page 1</span>
+                        <span class="badge" id="card-meta-conf">98% confidence</span>
+                    </div>
+
+                    <!-- Original Text Section -->
+                    <div class="card-section">
+                        <div class="card-label">
+                            Original Text
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn-copy" id="btn-tts-original" onclick="speakText('original')" title="Listen to Original Text">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                                <button class="btn-copy" onclick="copyText('original')" title="Copy Original Text">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="ocr-original-text" id="ocr-original-text">
+                            <!-- Character spans inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Translation Section -->
+                    <div class="card-section" id="section-translation">
+                        <div class="card-label">
+                            English Translation
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn-copy" id="btn-tts-translation" onclick="speakText('translation')" title="Listen to Translation">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                                <button class="btn-copy" onclick="copyText('translation')" title="Copy Translation">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="ocr-translation-text" id="ocr-translation-text">
+                            Translation loading...
+                        </div>
+                    </div>
+
+                    <!-- Dictionary Lookup Section -->
+                    <div class="card-section" id="section-dictionary">
+                        <div class="card-label">Vocabulary Breakdown</div>
+                        <div class="dict-list" id="dict-list">
+                            <!-- Word entries inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Help Tooltip -->
+    <div class="help-tooltip" onclick="toggleHelpModal()" title="Keyboard Shortcuts">
+        <i class="fa-solid fa-keyboard"></i>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="help-modal-overlay" id="settings-overlay" onclick="toggleSettingsModal()"></div>
+    <div class="help-modal" id="settings-modal">
+        <div class="help-modal-header">
+            Reader Settings
+            <button class="btn-copy" onclick="toggleSettingsModal()" style="font-size: 1.1rem;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 8px;">
+            <!-- Layout Mode Option -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Layout Mode</span>
+                <div class="toggle-group" style="width: 100%;">
+                    <button class="toggle-btn" id="m-btn-mode-horizontal" onclick="setLayoutMode('horizontal');" style="flex: 1; text-align: center; padding: 10px 0;">
+                        <i class="fa-solid fa-images"></i> <span style="margin-left: 4px;">Page Mode</span>
+                    </button>
+                    <button class="toggle-btn" id="m-btn-mode-vertical" onclick="setLayoutMode('vertical');" style="flex: 1; text-align: center; padding: 10px 0;">
+                        <i class="fa-solid fa-arrows-up-down"></i> <span style="margin-left: 4px;">Scroll Mode</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Zoom Mode Option -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Zoom Fitting</span>
+                <select id="m-select-zoom" onchange="setZoomMode(this.value)" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.8); color: var(--text-color); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <option value="fit-page">Fit Page</option>
+                    <option value="fit-width">Fit Width</option>
+                    <option value="fit-height">Fit Height</option>
+                    <option value="original">Original Size</option>
+                </select>
+            </div>
+            
+            <!-- Speech Speed Option -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Speech (TTS) Speed</span>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <input type="range" id="settings-tts-rate" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateTTSRate(this.value)" style="flex: 1; accent-color: var(--accent-primary);">
+                    <span id="settings-tts-rate-val" style="font-size: 0.9rem; font-family: 'Outfit', sans-serif; min-width: 35px; text-align: right;">1.0x</span>
+                </div>
+            </div>
+            
+            <!-- Speech Voice Option -->
+            <div style="display: flex; flex-direction: column; gap: 8px;" id="settings-tts-voice-container">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Speech (TTS) Voice</span>
+                <select id="settings-tts-voice" onchange="updateTTSVoice(this.value)" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.8); color: var(--text-color); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <option value="">Default System Voice</option>
+                </select>
+            </div>
+            
+            <!-- Toggle Boxes Option -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0;">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Text Highlights</span>
+                <button class="btn" id="m-btn-toggle-boxes" onclick="toggleBoxes();" style="padding: 6px 12px;">
+                    <i class="fa-regular fa-square"></i> <span style="margin-left: 4px;">Show Boxes</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div class="help-modal-overlay" id="help-overlay" onclick="toggleHelpModal()"></div>
+    <div class="help-modal" id="help-modal">
+        <div class="help-modal-header">
+            Keyboard Shortcuts
+            <button class="btn-copy" onclick="toggleHelpModal()" style="font-size: 1.1rem;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="help-shortcut-row">
+            <span>Next Page</span>
+            <span class="help-shortcut-key">→</span>
+        </div>
+        <div class="help-shortcut-row">
+            <span>Previous Page</span>
+            <span class="help-shortcut-key">←</span>
+        </div>
+        <div class="help-shortcut-row">
+            <span>Toggle Text Boxes</span>
+            <span class="help-shortcut-key">B</span>
+        </div>
+        <div class="help-shortcut-row">
+            <span>Toggle Search Panel</span>
+            <span class="help-shortcut-key">S</span>
+        </div>
+        <div class="help-shortcut-row">
+            <span>Toggle Layout Mode</span>
+            <span class="help-shortcut-key">M</span>
+        </div>
+    </div>
+
+    <!-- Character Tooltip (Hover) -->
+    <div class="word-tooltip" id="word-tooltip">
+        <div class="word-tooltip-pinyin" id="word-tooltip-pinyin"></div>
+        <div class="word-tooltip-defs" id="word-tooltip-defs"></div>
+    </div>
+
+    <!-- Embedded JSON Data script -->
+    <script>
+        window.OCR_DATA = {
+  "title": "test_crop",
+  "language": "ch",
+  "pages": [
+    {
+      "page_index": 1,
+      "image_file": "page_0001.webp",
+      "width": 800,
+      "height": 1213,
+      "boxes": [
+        {
+          "box": [
+            [
+              21,
+              21
+            ],
+            [
+              572,
+              17
+            ],
+            [
+              572,
+              48
+            ],
+            [
+              21,
+              52
+            ]
+          ],
+          "text": "colamanga.com观看,最快最稳,广告最少",
+          "confidence": 0.9897962,
+          "translation": "Watch at colamanga.com – the fastest, most stable, and with the fewest ads.",
+          "words": [
+            {
+              "word": "c",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "o",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "l",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "a",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "m",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "a",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "n",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "g",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "a",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": ".",
+              "is_punctuation": true
+            },
+            {
+              "word": "c",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "o",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "m",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "观看",
+              "pinyin": "guan1 kan4",
+              "definitions": [
+                "to watch; to view"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": ",",
+              "is_punctuation": true
+            },
+            {
+              "word": "最",
+              "pinyin": "zui4",
+              "definitions": [
+                "variant of 最[zui4]"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "快",
+              "pinyin": "kuai4",
+              "definitions": [
+                "rapid",
+                "quick",
+                "speed",
+                "rate",
+                "soon",
+                "almost",
+                "to make haste",
+                "clever",
+                "sharp (of knives or wits)",
+                "forthright",
+                "plainspoken",
+                "gratified",
+                "pleased",
+                "pleasant"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "最",
+              "pinyin": "zui4",
+              "definitions": [
+                "variant of 最[zui4]"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "稳",
+              "pinyin": "wen3",
+              "definitions": [
+                "settled; steady; stable"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": ",",
+              "is_punctuation": true
+            },
+            {
+              "word": "广告",
+              "pinyin": "guang3 gao4",
+              "definitions": [
+                "to advertise",
+                "a commercial",
+                "advertisement",
+                "CL:項|项[xiang4]"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "最少",
+              "pinyin": "zui4 shao3",
+              "definitions": [
+                "at least",
+                "minimum",
+                "lowest (amount)",
+                "minimal"
+              ],
+              "is_punctuation": false
+            }
+          ]
+        },
+        {
+          "box": [
+            [
+              200,
+              763
+            ],
+            [
+              281,
+              763
+            ],
+            [
+              281,
+              791
+            ],
+            [
+              200,
+              791
+            ]
+          ],
+          "text": "也许……",
+          "confidence": 0.7569558,
+          "translation": "Maybe……",
+          "words": [
+            {
+              "word": "也许",
+              "pinyin": "ye3 xu3",
+              "definitions": [
+                "perhaps; maybe"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "…",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "…",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            }
+          ]
+        },
+        {
+          "box": [
+            [
+              708,
+              1031
+            ],
+            [
+              764,
+              1019
+            ],
+            [
+              769,
+              1045
+            ],
+            [
+              714,
+              1057
+            ]
+          ],
+          "text": "滑落",
+          "confidence": 0.99678713,
+          "translation": "slide",
+          "words": [
+            {
+              "word": "滑落",
+              "pinyin": "hua2 luo4",
+              "definitions": [
+                "to slip and fall; to slide down; to roll down",
+                "(fig.) (of sales, popularity etc) to decline; to fall"
+              ],
+              "is_punctuation": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page_index": 2,
+      "image_file": "page_0002.webp",
+      "width": 800,
+      "height": 1132,
+      "boxes": [
+        {
+          "box": [
+            [
+              701,
+              478
+            ],
+            [
+              777,
+              487
+            ],
+            [
+              771,
+              539
+            ],
+            [
+              695,
+              530
+            ]
+          ],
+          "text": "倒",
+          "confidence": 0.9793325,
+          "translation": "fall",
+          "words": [
+            {
+              "word": "倒",
+              "pinyin": "dao3",
+              "definitions": [
+                "to fall; to collapse; to lie horizontally",
+                "to fail; to go bankrupt",
+                "to overthrow",
+                "to change (trains or buses)",
+                "to move around",
+                "to resell at a profit"
+              ],
+              "is_punctuation": false
+            }
+          ]
+        },
+        {
+          "box": [
+            [
+              509,
+              1034
+            ],
+            [
+              798,
+              1050
+            ],
+            [
+              793,
+              1128
+            ],
+            [
+              505,
+              1112
+            ]
+          ],
+          "text": "MANGAComMergeCCom",
+          "confidence": 0.7900644,
+          "translation": "MANGAComMergeCCom",
+          "words": [
+            {
+              "word": "M",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "A",
+              "pinyin": "A",
+              "definitions": [
+                "(slang) (Tw) to steal"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "NG",
+              "pinyin": "N G",
+              "definitions": [
+                "(loanword from Japanese \"NG\", an initialism for \"no good\") (film and TV) blooper; to do a blooper"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "A",
+              "pinyin": "A",
+              "definitions": [
+                "(slang) (Tw) to steal"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "C",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "o",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "m",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "M",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "e",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "r",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "g",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "e",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "C",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "C",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "o",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            },
+            {
+              "word": "m",
+              "pinyin": "unknown",
+              "definitions": [
+                "No definition found"
+              ],
+              "is_punctuation": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
+    </script>
+
+    <!-- Main JavaScript Application Logic -->
+    <script>
+        // Fallback for direct browser openings without generating OCR script
+        if (!window.OCR_DATA) {
+            window.OCR_DATA = {
+                title: "Comic Preview (No OCR Data loaded)",
+                language: "ch",
+                pages: []
+            };
+            document.addEventListener('DOMContentLoaded', () => {
+                alert("This file is a template. Please run cbz_ocr.py to embed OCR data and generate a reader.");
+            });
+        }
+
+        // State variables
+        let currentPageIndex = 0; // 0-indexed
+        let layoutMode = 'horizontal'; // 'horizontal' or 'vertical'
+        let zoomMode = 'fit-page'; // 'fit-page', 'fit-width', 'fit-height', 'original'
+        let showBoxes = true;
+        let selectedBoxKey = null; // "pageIndex-boxIndex"
+        let activePulseTimer = null;
+        let currentUtterance = null;
+        let ttsTypePlaying = null; // 'original' or 'translation' or null
+        let isChangingLayout = false;
+        let availableVoices = [];
+        let selectedVoiceName = localStorage.getItem('reader-tts-voice') || '';
+
+        // Cache elements
+        const workspace = document.getElementById('workspace');
+        const hPageContainer = document.getElementById('horizontal-page-container');
+        const hComicImg = document.getElementById('comic-img');
+        const hOcrOverlay = document.getElementById('ocr-overlay');
+        const footerNav = document.getElementById('footer-nav');
+        const pageIndicator = document.getElementById('page-indicator');
+        const infoPlaceholder = document.getElementById('info-placeholder');
+        const cardDetails = document.getElementById('card-details');
+        const wordTooltip = document.getElementById('word-tooltip');
+        
+        // Document Title
+        document.title = window.OCR_DATA.title + " - Interactive Comic Reader";
+        document.getElementById('comic-title').innerText = window.OCR_DATA.title;
+
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', () => {
+            // Setup keyboard listeners
+            document.addEventListener('keydown', handleKeyDown);
+            
+            // Listen for window resizes to maintain viewport logic
+            window.addEventListener('resize', handleWindowResize);
+            
+            // Initialize mobile bottom sheet gestures
+            initBottomSheetGestures();
+            
+            // Initialize swipe gestures
+            initSwipeGestures();
+            
+            // Initialize TTS rate display in settings modal
+            const rate = localStorage.getItem('reader-tts-rate') || '1.0';
+            const rateInput = document.getElementById('settings-tts-rate');
+            if (rateInput) rateInput.value = rate;
+            const rateDisplay = document.getElementById('settings-tts-rate-val');
+            if (rateDisplay) rateDisplay.innerText = `${parseFloat(rate).toFixed(1)}x`;
+            
+            // Setup Speech Voices and listener
+            if (typeof speechSynthesis !== 'undefined') {
+                if (speechSynthesis.onvoiceschanged !== undefined) {
+                    speechSynthesis.onvoiceschanged = loadVoices;
+                }
+                loadVoices();
+            }
+            
+            // Listen to side panel animations to resize image and pager smoothly
+            const sidePanel = document.getElementById('side-panel');
+            if (sidePanel) {
+                sidePanel.addEventListener('transitionend', (e) => {
+                    if (e.propertyName === 'height' || e.propertyName === 'transform') {
+                        handleWindowResize();
+                    }
+                });
+            }
+            
+            // Initial render
+            renderReader();
+        });
+
+        // Main rendering orchestrator
+        function renderReader() {
+            if (window.OCR_DATA.pages.length === 0) return;
+
+            const curPage = window.OCR_DATA.pages[currentPageIndex];
+
+            if (layoutMode === 'horizontal') {
+                // Ensure only single page container is visible and clean
+                hPageContainer.style.display = 'block';
+                footerNav.classList.remove('hidden');
+                
+                // Clear any dynamic page containers from vertical mode
+                const children = Array.from(workspace.children);
+                children.forEach(c => {
+                    if (c.id !== 'horizontal-page-container') {
+                        workspace.removeChild(c);
+                    }
+                });
+                
+                // Set image source
+                hComicImg.src = curPage.image_file;
+                
+                // Clear and render boxes
+                hOcrOverlay.innerHTML = '';
+                
+                // Wait for image size metadata to scale
+                adjustPageSize(hPageContainer, curPage.width, curPage.height);
+                renderPageBoxes(hOcrOverlay, curPage, currentPageIndex);
+                
+                // Update indicator
+                pageIndicator.innerText = `Page ${currentPageIndex + 1} / ${window.OCR_DATA.pages.length}`;
+            } else {
+                // Vertical Continuous Scroll
+                hPageContainer.style.display = 'none';
+                footerNav.classList.add('hidden');
+                
+                // Clear workspace
+                // Keep the original horizontal-page-container structure inside DOM, but clear all other pages
+                const children = Array.from(workspace.children);
+                children.forEach(c => {
+                    if (c.id !== 'horizontal-page-container') {
+                        workspace.removeChild(c);
+                    }
+                });
+                
+                // Render all pages in workspace
+                window.OCR_DATA.pages.forEach((page, pIdx) => {
+                    const container = document.createElement('div');
+                    container.className = 'page-container';
+                    container.id = `page-container-${pIdx}`;
+                    
+                    const img = document.createElement('img');
+                    img.className = 'comic-image';
+                    img.src = page.image_file;
+                    img.alt = `Page ${pIdx + 1}`;
+                    
+                    const overlay = document.createElement('div');
+                    overlay.className = 'ocr-overlay';
+                    
+                    container.appendChild(img);
+                    container.appendChild(overlay);
+                    workspace.appendChild(container);
+                    
+                    // Adjust size & Render boxes
+                    adjustPageSize(container, page.width, page.height);
+                    renderPageBoxes(overlay, page, pIdx);
+                });
+            }
+        }
+
+        // Render individual bounding box overlays for a page
+        function renderPageBoxes(overlayContainer, pageData, pIdx) {
+            if (!pageData.boxes || pageData.boxes.length === 0) return;
+
+            const w = pageData.width;
+            const h = pageData.height;
+
+            pageData.boxes.forEach((boxObj, bIdx) => {
+                const boxPoints = boxObj.box;
+                if (!boxPoints || boxPoints.length < 4) return;
+
+                // Calculate bounding rectangle percentages
+                const xs = boxPoints.map(p => p[0]);
+                const ys = boxPoints.map(p => p[1]);
+                const xMin = Math.min(...xs);
+                const yMin = Math.min(...ys);
+                const xMax = Math.max(...xs);
+                const yMax = Math.max(...ys);
+
+                const widthPct = ((xMax - xMin) / w) * 100;
+                const heightPct = ((yMax - yMin) / h) * 100;
+                const leftPct = (xMin / w) * 100;
+                const topPct = (yMin / h) * 100;
+
+                // Create bounding box div
+                const boxDiv = document.createElement('div');
+                boxDiv.className = 'ocr-box';
+                boxDiv.id = `ocr-box-${pIdx}-${bIdx}`;
+                boxDiv.style.left = `${leftPct}%`;
+                boxDiv.style.top = `${topPct}%`;
+                boxDiv.style.width = `${widthPct}%`;
+                boxDiv.style.height = `${heightPct}%`;
+                
+                // Click handler
+                boxDiv.onclick = (e) => {
+                    e.stopPropagation();
+                    selectBox(pIdx, bIdx);
+                };
+
+                // Maintain active styling
+                const currentKey = `${pIdx}-${bIdx}`;
+                if (selectedBoxKey === currentKey) {
+                    boxDiv.classList.add('active');
+                }
+
+                overlayContainer.appendChild(boxDiv);
+            });
+        }
+
+        // Adjust dimensions of the page container based on scale / zoom settings
+        function adjustPageSize(container, pageW, pageH) {
+            const aspect = pageW / pageH;
+            
+            const isMobile = window.innerWidth <= 768;
+            const topPadding = isMobile ? 0 : 24;
+            let bottomPadding = isMobile ? 0 : 24;
+            
+            if (layoutMode === 'horizontal') {
+                let footerSpacing = 88; // Default pager height (54px) + offsets
+                if (isMobile) {
+                    const sidePanel = document.getElementById('side-panel');
+                    if (sidePanel && !sidePanel.classList.contains('collapsed')) {
+                        footerSpacing = sidePanel.offsetHeight + 60; // side panel + pager
+                    } else {
+                        footerSpacing = 60;
+                    }
+                }
+                bottomPadding = footerSpacing;
+                workspace.style.paddingBottom = `${bottomPadding}px`;
+                workspace.style.paddingTop = `${topPadding}px`;
+            } else {
+                workspace.style.paddingBottom = `${bottomPadding}px`;
+                workspace.style.paddingTop = `${topPadding}px`;
+            }
+
+            const wsWidth = workspace.clientWidth - (isMobile ? 0 : 48);
+            let wsHeight = workspace.clientHeight - topPadding - bottomPadding;
+            
+            if (layoutMode === 'horizontal') {
+                if (zoomMode === 'fit-page') {
+                    // Fit within both width and height
+                    if (wsWidth / wsHeight > aspect) {
+                        // Height bound
+                        container.style.height = `${wsHeight}px`;
+                        container.style.width = `${wsHeight * aspect}px`;
+                    } else {
+                        // Width bound
+                        container.style.width = `${wsWidth}px`;
+                        container.style.height = `${wsWidth / aspect}px`;
+                    }
+                } else if (zoomMode === 'fit-width') {
+                    container.style.width = `${wsWidth}px`;
+                    container.style.height = `${wsWidth / aspect}px`;
+                } else if (zoomMode === 'fit-height') {
+                    container.style.height = `${wsHeight}px`;
+                    container.style.width = `${wsHeight * aspect}px`;
+                } else {
+                    // Original Size
+                    container.style.width = `${pageW}px`;
+                    container.style.height = `${pageH}px`;
+                }
+            } else {
+                // Vertical Scroll layout - Pages stacked, aspect ratio maintained
+                if (zoomMode === 'fit-width') {
+                    container.style.width = `${wsWidth}px`;
+                    container.style.height = `${wsWidth / aspect}px`;
+                } else if (zoomMode === 'fit-page' || zoomMode === 'fit-height') {
+                    // Capped height at viewport
+                    const targetHeight = Math.min(wsHeight, pageH);
+                    container.style.height = `${targetHeight}px`;
+                    container.style.width = `${targetHeight * aspect}px`;
+                } else {
+                    // Original / Default Max Width for readable scrolling
+                    const defaultMaxWidth = 850;
+                    const finalWidth = Math.min(pageW, wsWidth, defaultMaxWidth);
+                    container.style.width = `${finalWidth}px`;
+                    container.style.height = `${finalWidth / aspect}px`;
+                }
+            }
+        }
+
+        // Update zoom modes and trigger resizing
+        function setZoomMode(mode) {
+            zoomMode = mode;
+            document.getElementById('select-zoom').value = mode;
+            
+            // Sync mobile select
+            const mSelect = document.getElementById('m-select-zoom');
+            if (mSelect) mSelect.value = mode;
+            
+            if (layoutMode === 'horizontal') {
+                adjustPageSize(hPageContainer, window.OCR_DATA.pages[currentPageIndex].width, window.OCR_DATA.pages[currentPageIndex].height);
+            } else {
+                window.OCR_DATA.pages.forEach((page, pIdx) => {
+                    const container = document.getElementById(`page-container-${pIdx}`);
+                    if (container) {
+                        adjustPageSize(container, page.width, page.height);
+                    }
+                });
+            }
+        }
+
+        // Update layouts (Page-by-page or Vertical continuous)
+        function setLayoutMode(mode) {
+            isChangingLayout = true;
+            layoutMode = mode;
+            
+            const btnHoriz = document.getElementById('btn-mode-horizontal');
+            const btnVert = document.getElementById('btn-mode-vertical');
+            
+            if (mode === 'horizontal') {
+                if (btnHoriz) btnHoriz.classList.add('active');
+                if (btnVert) btnVert.classList.remove('active');
+                workspace.className = 'workspace mode-horizontal';
+            } else {
+                if (btnHoriz) btnHoriz.classList.remove('active');
+                if (btnVert) btnVert.classList.add('active');
+                workspace.className = 'workspace mode-vertical';
+            }
+            
+            // Sync mobile buttons
+            const mBtnHoriz = document.getElementById('m-btn-mode-horizontal');
+            const mBtnVert = document.getElementById('m-btn-mode-vertical');
+            if (mBtnHoriz && mBtnVert) {
+                if (mode === 'horizontal') {
+                    mBtnHoriz.classList.add('active');
+                    mBtnVert.classList.remove('active');
+                } else {
+                    mBtnHoriz.classList.remove('active');
+                    mBtnVert.classList.add('active');
+                }
+            }
+            
+            renderReader();
+            
+            if (mode === 'vertical') {
+                scrollToPage(currentPageIndex);
+            }
+            
+            // If something was selected, try to scroll it into view
+            if (selectedBoxKey) {
+                const parts = selectedBoxKey.split('-');
+                scrollToBox(parseInt(parts[0]), parseInt(parts[1]));
+            }
+            
+            setTimeout(() => {
+                isChangingLayout = false;
+            }, 300);
+        }
+
+        // Select an OCR box and render definition details on sidecard
+        function selectBox(pIdx, bIdx) {
+            stopTTS();
+            // Remove previous active classes
+            document.querySelectorAll('.ocr-box.active').forEach(b => b.classList.remove('active'));
+
+            selectedBoxKey = `${pIdx}-${bIdx}`;
+            
+            // Set active class on clicked box
+            const boxDiv = document.getElementById(`ocr-box-${pIdx}-${bIdx}`);
+            if (boxDiv) {
+                boxDiv.classList.add('active');
+            }
+
+            const page = window.OCR_DATA.pages[pIdx];
+            const boxObj = page.boxes[bIdx];
+
+            // Render Card details
+            infoPlaceholder.style.display = 'none';
+            cardDetails.style.display = 'block';
+
+            document.getElementById('card-meta-page').innerText = `Page ${pIdx + 1}`;
+            document.getElementById('card-meta-conf').innerText = `${Math.round(boxObj.confidence * 100)}% confidence`;
+            
+            // Render interactive characters
+            const originalContainer = document.getElementById('ocr-original-text');
+            originalContainer.innerHTML = '';
+            
+            const lang = window.OCR_DATA.language.toLowerCase();
+            const isChinese = lang === 'ch' || lang === 'zh' || lang === 'zh-cn';
+
+            if (isChinese && boxObj.words && boxObj.words.length > 0) {
+                boxObj.words.forEach(w => {
+                    if (w.is_punctuation) {
+                        originalContainer.appendChild(document.createTextNode(w.word));
+                    } else {
+                        const span = document.createElement('span');
+                        span.className = 'dict-word';
+                        span.innerText = w.word;
+                        
+                        // Stringify definitions to fit in datasets safely
+                        const definitionText = w.definitions.join('; ');
+                        span.dataset.pinyin = w.pinyin;
+                        span.dataset.defs = definitionText;
+                        
+                        // Tooltip listeners
+                        span.addEventListener('mouseenter', showTooltip);
+                        span.addEventListener('mouseleave', hideTooltip);
+                        span.addEventListener('mousemove', moveTooltip);
+                        
+                        originalContainer.appendChild(span);
+                    }
+                });
+            } else {
+                originalContainer.innerText = boxObj.text;
+            }
+
+            // Render translation
+            const transText = document.getElementById('ocr-translation-text');
+            const transSec = document.getElementById('section-translation');
+            if (boxObj.translation) {
+                transSec.style.display = 'block';
+                transText.innerText = boxObj.translation;
+            } else {
+                transSec.style.display = 'none';
+            }
+
+            // Render Vocabulary breakdown (Chinese CC-CEDICT only)
+            const dictSec = document.getElementById('section-dictionary');
+            const dictList = document.getElementById('dict-list');
+            dictList.innerHTML = '';
+            
+            const hasDictWords = boxObj.words && boxObj.words.some(w => !w.is_punctuation);
+            
+            if (isChinese && hasDictWords) {
+                dictSec.style.display = 'block';
+                boxObj.words.forEach(w => {
+                    if (w.is_punctuation) return;
+                    
+                    const entry = document.createElement('div');
+                    entry.className = 'dict-entry';
+                    
+                    const word = document.createElement('div');
+                    word.className = 'dict-entry-word';
+                    word.innerText = w.word;
+                    
+                    const pinyin = document.createElement('div');
+                    pinyin.className = 'dict-entry-pinyin';
+                    pinyin.innerText = `[${w.pinyin}]`;
+                    
+                    const defs = document.createElement('div');
+                    defs.className = 'dict-entry-definitions';
+                    defs.innerText = w.definitions.join(', ');
+                    
+                    entry.appendChild(word);
+                    entry.appendChild(pinyin);
+                    entry.appendChild(defs);
+                    dictList.appendChild(entry);
+                });
+            } else {
+                dictSec.style.display = 'none';
+            }
+            
+            // Open sidepanel if it was closed
+            const sidePanel = document.getElementById('side-panel');
+            sidePanel.classList.remove('collapsed');
+            
+            const mainLayout = document.querySelector('.main-layout');
+            if (mainLayout) {
+                mainLayout.classList.add('side-panel-open');
+            }
+            
+            if (window.innerWidth <= 768) {
+                sidePanel.classList.add('state-peek');
+                sidePanel.classList.remove('state-expanded');
+                sidePanel.style.height = '280px'; // Explicitly set height for peek state on mobile
+            } else {
+                sidePanel.style.height = ''; // Reset custom height style on desktop
+            }
+            
+            // Re-adjust page size to fit around the open panel dynamically
+            handleWindowResize();
+        }
+
+        // Character level tooltips (Chinese)
+        function showTooltip(e) {
+            const span = e.currentTarget;
+            const pinyin = span.dataset.pinyin;
+            const defs = span.dataset.defs;
+            
+            document.getElementById('word-tooltip-pinyin').innerText = `[${pinyin}]`;
+            document.getElementById('word-tooltip-defs').innerText = defs;
+            
+            wordTooltip.style.opacity = '1';
+        }
+
+        function hideTooltip() {
+            wordTooltip.style.opacity = '0';
+        }
+
+        function moveTooltip(e) {
+            // Position tooltip slightly offset from cursor
+            const tooltipW = wordTooltip.offsetWidth;
+            const tooltipH = wordTooltip.offsetHeight;
+            
+            let x = e.clientX + 15;
+            let y = e.clientY + 15;
+            
+            // Constrain within window viewport
+            if (x + tooltipW > window.innerWidth) {
+                x = e.clientX - tooltipW - 10;
+            }
+            if (y + tooltipH > window.innerHeight) {
+                y = e.clientY - tooltipH - 10;
+            }
+            
+            wordTooltip.style.left = `${x}px`;
+            wordTooltip.style.top = `${y}px`;
+        }
+
+        // Copy panel text helper
+        function copyText(type) {
+            let textToCopy = "";
+            if (type === 'original') {
+                textToCopy = document.getElementById('ocr-original-text').innerText;
+            } else if (type === 'translation') {
+                textToCopy = document.getElementById('ocr-translation-text').innerText;
+            }
+            
+            if (textToCopy) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    const label = document.querySelector(`#card-details .card-label`);
+                    // Quick flash indicator
+                    const flash = document.createElement('span');
+                    flash.style.color = '#34d399';
+                    flash.style.fontSize = '0.7rem';
+                    flash.style.textTransform = 'none';
+                    flash.innerText = " copied!";
+                    label.appendChild(flash);
+                    setTimeout(() => flash.remove(), 1200);
+                });
+            }
+        }
+
+        // Bounding boxes toggle
+        function toggleBoxes() {
+            showBoxes = !showBoxes;
+            const btn = document.getElementById('btn-toggle-boxes');
+            const mBtn = document.getElementById('m-btn-toggle-boxes');
+            
+            const updateUI = (b) => {
+                if (!b) return;
+                if (showBoxes) {
+                    b.classList.remove('btn-active');
+                    const icon = b.querySelector('i');
+                    if (icon) icon.className = 'fa-regular fa-square';
+                    const span = b.querySelector('span');
+                    if (span) span.innerText = 'Show Boxes';
+                } else {
+                    b.classList.add('btn-active');
+                    const icon = b.querySelector('i');
+                    if (icon) icon.className = 'fa-solid fa-square-check';
+                    const span = b.querySelector('span');
+                    if (span) span.innerText = 'Hide Boxes';
+                }
+            };
+            
+            updateUI(btn);
+            updateUI(mBtn);
+            
+            if (showBoxes) {
+                workspace.classList.remove('hide-boxes');
+            } else {
+                workspace.classList.add('hide-boxes');
+            }
+        }
+
+        // Keyboard handler
+        function handleKeyDown(e) {
+            // Avoid triggers when typing in search input
+            if (document.activeElement.tagName === 'INPUT') return;
+
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+                nextPage();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                prevPage();
+            } else if (e.key.toLowerCase() === 'b') {
+                toggleBoxes();
+            } else if (e.key.toLowerCase() === 's') {
+                toggleSearchDrawer();
+            } else if (e.key.toLowerCase() === 'm') {
+                setLayoutMode(layoutMode === 'horizontal' ? 'vertical' : 'horizontal');
+            }
+        }
+
+        // Pager functions
+        function nextPage() {
+            if (layoutMode === 'horizontal' && currentPageIndex < window.OCR_DATA.pages.length - 1) {
+                stopTTS();
+                currentPageIndex++;
+                renderReader();
+            }
+        }
+
+        function prevPage() {
+            if (layoutMode === 'horizontal' && currentPageIndex > 0) {
+                stopTTS();
+                currentPageIndex--;
+                renderReader();
+            }
+        }
+
+        // Handle browser resize
+        function handleWindowResize() {
+            adjustFooterNavPosition();
+            if (layoutMode === 'horizontal') {
+                adjustPageSize(hPageContainer, window.OCR_DATA.pages[currentPageIndex].width, window.OCR_DATA.pages[currentPageIndex].height);
+            } else {
+                window.OCR_DATA.pages.forEach((page, pIdx) => {
+                    const container = document.getElementById(`page-container-${pIdx}`);
+                    if (container) {
+                        adjustPageSize(container, page.width, page.height);
+                    }
+                });
+            }
+        }
+
+        // Reposition footer pager above mobile drawer dynamically
+        function adjustFooterNavPosition() {
+            const sidePanel = document.getElementById('side-panel');
+            const footerNav = document.getElementById('footer-nav');
+            if (!footerNav) return;
+            if (window.innerWidth <= 768) {
+                if (sidePanel && !sidePanel.classList.contains('collapsed')) {
+                    const panelHeight = sidePanel.offsetHeight;
+                    footerNav.style.bottom = `${panelHeight + 16}px`;
+                } else {
+                    footerNav.style.bottom = 'calc(40px + env(safe-area-inset-bottom, 0px))';
+                }
+            } else {
+                footerNav.style.bottom = 'calc(40px + env(safe-area-inset-bottom, 0px))';
+            }
+        }
+
+        // Restores active page view when transitioning layouts
+        function scrollToPage(pIdx) {
+            setTimeout(() => {
+                const pageCont = document.getElementById(`page-container-${pIdx}`);
+                if (pageCont) {
+                    pageCont.scrollIntoView({ behavior: 'auto', block: 'start' });
+                }
+            }, 50);
+        }
+
+        // Track active page in continuous vertical scroll
+        function handleVerticalScroll() {
+            if (layoutMode !== 'vertical' || isChangingLayout) return;
+
+            // Find which page container is currently in the middle of the viewport (excluding horizontal container)
+            const children = Array.from(workspace.querySelectorAll('.page-container:not(#horizontal-page-container)'));
+            const midScreen = workspace.scrollTop + (workspace.clientHeight / 2);
+            
+            let closestPageIndex = 0;
+            let minDistance = Infinity;
+
+            children.forEach((c, idx) => {
+                const elementMid = c.offsetTop + (c.clientHeight / 2);
+                const distance = Math.abs(midScreen - elementMid);
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestPageIndex = idx;
+                }
+            });
+
+            if (closestPageIndex !== currentPageIndex) {
+                currentPageIndex = closestPageIndex;
+                // Highlight the active page in console or update document title/metadata if necessary
+            }
+        }
+
+        // Slide-out Drawer Panel toggles
+        function toggleSearchDrawer() {
+            const drawer = document.getElementById('search-drawer');
+            const btn = document.getElementById('btn-search');
+            drawer.classList.toggle('open');
+            btn.classList.toggle('btn-active');
+            
+            if (drawer.classList.contains('open')) {
+                document.getElementById('search-input').focus();
+            }
+        }
+
+        function toggleHelpModal() {
+            document.getElementById('help-modal').classList.toggle('open');
+            document.getElementById('help-overlay').classList.toggle('open');
+        }
+
+        // Full text search
+        function performSearch(query) {
+            const list = document.getElementById('search-results');
+            const summary = document.getElementById('search-summary');
+            list.innerHTML = '';
+
+            const q = query.trim().toLowerCase();
+            if (!q) {
+                summary.innerText = "Enter text above to search comic pages";
+                return;
+            }
+
+            let matchCount = 0;
+            
+            // Loop through pages and boxes
+            window.OCR_DATA.pages.forEach((page, pIdx) => {
+                page.boxes.forEach((boxObj, bIdx) => {
+                    const origText = boxObj.text.toLowerCase();
+                    const transText = (boxObj.translation || "").toLowerCase();
+                    
+                    const matchOrig = origText.includes(q);
+                    const matchTrans = transText.includes(q);
+
+                    if (matchOrig || matchTrans) {
+                        matchCount++;
+                        
+                        // Create item node
+                        const item = document.createElement('div');
+                        item.className = 'search-item';
+                        item.onclick = () => {
+                            goToSearchResult(pIdx, bIdx);
+                        };
+                        
+                        const header = document.createElement('div');
+                        header.className = 'search-item-header';
+                        
+                        const pageNum = document.createElement('span');
+                        pageNum.className = 'search-item-page';
+                        pageNum.innerText = `Page ${pIdx + 1}`;
+                        
+                        const conf = document.createElement('span');
+                        conf.className = 'search-item-conf';
+                        conf.innerText = `${Math.round(boxObj.confidence * 100)}% Match`;
+                        
+                        header.appendChild(pageNum);
+                        header.appendChild(conf);
+                        
+                        // Highlight text matches
+                        const origSnippet = highlightText(boxObj.text, q);
+                        const snippet = document.createElement('div');
+                        snippet.className = 'search-item-snippet';
+                        snippet.innerHTML = origSnippet;
+                        
+                        item.appendChild(header);
+                        item.appendChild(snippet);
+                        
+                        if (boxObj.translation) {
+                            const transSnippet = highlightText(boxObj.translation, q);
+                            const translation = document.createElement('div');
+                            translation.className = 'search-item-translation';
+                            translation.innerHTML = transSnippet;
+                            item.appendChild(translation);
+                        }
+                        
+                        list.appendChild(item);
+                    }
+                });
+            });
+
+            summary.innerText = `Found ${matchCount} match${matchCount === 1 ? '' : 'es'}`;
+        }
+
+        // Helper to inject <mark> surrounding search query in strings
+        function highlightText(text, query) {
+            const regex = new RegExp(`(${escapeRegExp(query)})`, 'gi');
+            return text.replace(regex, '<mark>$1</mark>');
+        }
+
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // Navigate search result click
+        function goToSearchResult(pIdx, bIdx) {
+            stopTTS();
+            // Set current index
+            if (layoutMode === 'horizontal') {
+                currentPageIndex = pIdx;
+                renderReader();
+            }
+            
+            // Select the clicked box
+            selectBox(pIdx, bIdx);
+            
+            // Scroll to the page/box container
+            scrollToBox(pIdx, bIdx);
+            
+            // Pulse animation highlight on the box overlay
+            triggerPulse(pIdx, bIdx);
+        }
+
+        // Scroll page container / element into view
+        function scrollToBox(pIdx, bIdx) {
+            setTimeout(() => {
+                const boxDiv = document.getElementById(`ocr-box-${pIdx}-${bIdx}`);
+                if (boxDiv) {
+                    boxDiv.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                } else if (layoutMode === 'vertical') {
+                    const pageCont = document.getElementById(`page-container-${pIdx}`);
+                    if (pageCont) {
+                        pageCont.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+            }, 100);
+        }
+
+        // Trigger neon pulse animation on search selection
+        function triggerPulse(pIdx, bIdx) {
+            // Cancel active timers/pulses
+            if (activePulseTimer) {
+                clearTimeout(activePulseTimer);
+                document.querySelectorAll('.ocr-box.pulse-highlight').forEach(b => b.classList.remove('pulse-highlight'));
+            }
+            
+            const targetBox = document.getElementById(`ocr-box-${pIdx}-${bIdx}`);
+            if (targetBox) {
+                targetBox.classList.add('pulse-highlight');
+                
+                // Show boxes if they were hidden
+                if (!showBoxes) {
+                    toggleBoxes();
+                }
+
+                // Remove highlight after 4 seconds
+                activePulseTimer = setTimeout(() => {
+                    targetBox.classList.remove('pulse-highlight');
+                    activePulseTimer = null;
+                }, 4000);
+            }
+        }
+
+        // Close/Collapse side panel
+        function closeSidePanel() {
+            stopTTS();
+            const sidePanel = document.getElementById('side-panel');
+            sidePanel.classList.add('collapsed');
+            sidePanel.classList.remove('state-peek', 'state-expanded');
+            sidePanel.style.height = ''; // Reset custom style height
+            
+            const mainLayout = document.querySelector('.main-layout');
+            if (mainLayout) {
+                mainLayout.classList.remove('side-panel-open');
+            }
+            
+            // Remove active box styling
+            document.querySelectorAll('.ocr-box.active').forEach(b => b.classList.remove('active'));
+            selectedBoxKey = null;
+            
+            // Re-adjust page size to fill back up to full height
+            handleWindowResize();
+        }
+
+        // Settings modal toggle
+        function toggleSettingsModal() {
+            document.getElementById('settings-modal').classList.toggle('open');
+            document.getElementById('settings-overlay').classList.toggle('open');
+            if (document.getElementById('settings-modal').classList.contains('open')) {
+                updateSettingsModalUI();
+            }
+        }
+        
+        // Sync setting selections inside modal when opened
+        function updateSettingsModalUI() {
+            const mBtnHoriz = document.getElementById('m-btn-mode-horizontal');
+            const mBtnVert = document.getElementById('m-btn-mode-vertical');
+            if (mBtnHoriz && mBtnVert) {
+                if (layoutMode === 'horizontal') {
+                    mBtnHoriz.classList.add('active');
+                    mBtnVert.classList.remove('active');
+                } else {
+                    mBtnHoriz.classList.remove('active');
+                    mBtnVert.classList.add('active');
+                }
+            }
+            
+            const mSelect = document.getElementById('m-select-zoom');
+            if (mSelect) mSelect.value = zoomMode;
+            
+            const mBtnBoxes = document.getElementById('m-btn-toggle-boxes');
+            if (mBtnBoxes) {
+                if (showBoxes) {
+                    mBtnBoxes.classList.remove('btn-active');
+                    const icon = mBtnBoxes.querySelector('i');
+                    if (icon) icon.className = 'fa-regular fa-square';
+                    const span = mBtnBoxes.querySelector('span');
+                    if (span) span.innerText = 'Show Boxes';
+                } else {
+                    mBtnBoxes.classList.add('btn-active');
+                    const icon = mBtnBoxes.querySelector('i');
+                    if (icon) icon.className = 'fa-solid fa-square-check';
+                    const span = mBtnBoxes.querySelector('span');
+                    if (span) span.innerText = 'Hide Boxes';
+                }
+            }
+            
+            loadVoices();
+        }
+        
+        // Bottom sheet dragging gestures for mobile devices
+                let startDragY = 0;
+        let startDragHeight = 0;
+        let isDraggingPanel = false;
+        
+        function initBottomSheetGestures() {
+            const dragHandle = document.getElementById('side-panel-drag-handle');
+            const panelHeader = document.querySelector('#side-panel .panel-header');
+            const sidePanel = document.getElementById('side-panel');
+            
+            if (!dragHandle || !panelHeader || !sidePanel) return;
+            
+            const onStart = (clientY) => {
+                if (window.innerWidth > 768) return;
+                startDragY = clientY;
+                startDragHeight = sidePanel.offsetHeight;
+                isDraggingPanel = true;
+                sidePanel.style.transition = 'none';
+            };
+            
+            const onMove = (clientY) => {
+                if (!isDraggingPanel || window.innerWidth > 768) return;
+                const deltaY = clientY - startDragY;
+                let newHeight = startDragHeight - deltaY;
+                
+                const minHeight = 120;
+                const maxHeight = window.innerHeight * 0.9;
+                if (newHeight < minHeight) newHeight = minHeight;
+                if (newHeight > maxHeight) newHeight = maxHeight;
+                
+                sidePanel.style.height = `${newHeight}px`;
+                
+                // Move pager in real time during drag
+                const footerNav = document.getElementById('footer-nav');
+                if (footerNav) {
+                    footerNav.style.bottom = `${newHeight + 16}px`;
+                }
+            };
+            
+            const onEnd = () => {
+                if (!isDraggingPanel || window.innerWidth > 768) return;
+                isDraggingPanel = false;
+                sidePanel.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s cubic-bezier(0.16, 1, 0.3, 1)';
+                
+                const currentHeight = sidePanel.offsetHeight;
+                const peekHeight = 280;
+                const expandedHeight = window.innerHeight * 0.75;
+                
+                const distToPeek = Math.abs(currentHeight - peekHeight);
+                const distToExpanded = Math.abs(currentHeight - expandedHeight);
+                
+                if (currentHeight < 180) {
+                    closeSidePanel();
+                } else if (distToPeek < distToExpanded) {
+                    sidePanel.classList.remove('state-expanded');
+                    sidePanel.classList.add('state-peek');
+                    sidePanel.style.height = `${peekHeight}px`;
+                    const footerNav = document.getElementById('footer-nav');
+                    if (footerNav) {
+                        footerNav.style.bottom = `${peekHeight + 16}px`;
+                    }
+                } else {
+                    sidePanel.classList.remove('state-peek');
+                    sidePanel.classList.add('state-expanded');
+                    sidePanel.style.height = `${expandedHeight}px`;
+                    const footerNav = document.getElementById('footer-nav');
+                    if (footerNav) {
+                        footerNav.style.bottom = `${expandedHeight + 16}px`;
+                    }
+                }
+                
+                handleWindowResize();
+            };
+            
+            // Touch handlers
+            [dragHandle, panelHeader].forEach(el => {
+                el.addEventListener('touchstart', (e) => {
+                    onStart(e.touches[0].clientY);
+                }, { passive: true });
+                el.addEventListener('touchmove', (e) => {
+                    onMove(e.touches[0].clientY);
+                    if (e.cancelable) e.preventDefault();
+                }, { passive: false });
+                el.addEventListener('touchend', onEnd);
+            });
+            
+            // Mouse handlers for simulation testing on desktop
+            [dragHandle, panelHeader].forEach(el => {
+                el.addEventListener('mousedown', (e) => {
+                    onStart(e.clientY);
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('mouseup', onMouseUp);
+                });
+            });
+            
+            function onMouseMove(e) {
+                onMove(e.clientY);
+            }
+            
+            function onMouseUp() {
+                onEnd();
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+            }
+        }
+        
+        // Page navigation swipe gestures
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        
+        function initSwipeGestures() {
+            workspace.addEventListener('touchstart', (e) => {
+                if (layoutMode !== 'horizontal') return;
+                swipeStartX = e.touches[0].clientX;
+                swipeStartY = e.touches[0].clientY;
+            }, { passive: true });
+            
+            workspace.addEventListener('touchend', (e) => {
+                if (layoutMode !== 'horizontal') return;
+                
+                const deltaX = e.changedTouches[0].clientX - swipeStartX;
+                const deltaY = e.changedTouches[0].clientY - swipeStartY;
+                
+                // Clear horizontal swipe detection
+                if (Math.abs(deltaX) > 60 && Math.abs(deltaY) < 50) {
+                    if (deltaX < 0) {
+                        nextPage(); // Swipe left to go next
+                    } else {
+                        prevPage(); // Swipe right to go prev
+                    }
+                }
+            }, { passive: true });
+        }
+        
+        // Tap/click workspace boundaries to navigate in page mode (mobile-friendly navigation)
+        workspace.addEventListener('click', (e) => {
+            if (layoutMode !== 'horizontal') return;
+            
+            // Ensure we aren't tapping on actual interactive elements (buttons, overlays, boxes, footer navigation)
+            if (e.target.closest('.ocr-box') || e.target.closest('button') || e.target.closest('.side-panel') || e.target.closest('header') || e.target.closest('.help-modal') || e.target.closest('.footer-nav')) {
+                return;
+            }
+            
+            const rect = workspace.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const wsWidth = rect.width;
+            
+            if (clickX < wsWidth * 0.3) {
+                prevPage();
+            } else if (clickX > wsWidth * 0.7) {
+                nextPage();
+            }
+        });
+
+        // --- Text-to-Speech (TTS) Engine ---
+        function speakText(type) {
+            if (ttsTypePlaying === type) {
+                stopTTS();
+                return;
+            }
+
+            stopTTS();
+
+            let text = "";
+            let lang = "zh-CN"; // Default to Chinese
+
+            if (type === 'original') {
+                text = document.getElementById('ocr-original-text').innerText;
+                const ocrLang = (window.OCR_DATA && window.OCR_DATA.language) ? window.OCR_DATA.language.toLowerCase() : "ch";
+                if (ocrLang === 'ja' || ocrLang === 'jp' || ocrLang === 'japanese') {
+                    lang = "ja-JP";
+                } else if (ocrLang === 'en' || ocrLang === 'english') {
+                    lang = "en-US";
+                } else {
+                    lang = "zh-CN";
+                }
+            } else if (type === 'translation') {
+                text = document.getElementById('ocr-translation-text').innerText;
+                lang = "en-US";
+            }
+
+            if (!text) return;
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            
+            const rate = parseFloat(localStorage.getItem('reader-tts-rate') || '1.0');
+            utterance.rate = rate;
+
+            // Apply custom voice if selected
+            if (selectedVoiceName && availableVoices.length > 0) {
+                const matchedVoice = availableVoices.find(v => v.name === selectedVoiceName);
+                if (matchedVoice) {
+                    utterance.voice = matchedVoice;
+                }
+            }
+
+            const btn = document.getElementById(type === 'original' ? 'btn-tts-original' : 'btn-tts-translation');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-circle-stop"></i>';
+                btn.style.color = '#38bdf8';
+            }
+
+            utterance.onend = () => {
+                resetTTSButtons();
+                currentUtterance = null;
+                ttsTypePlaying = null;
+            };
+
+            utterance.onerror = () => {
+                resetTTSButtons();
+                currentUtterance = null;
+                ttsTypePlaying = null;
+            };
+
+            currentUtterance = utterance;
+            ttsTypePlaying = type;
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function stopTTS() {
+            window.speechSynthesis.cancel();
+            resetTTSButtons();
+            currentUtterance = null;
+            ttsTypePlaying = null;
+        }
+
+        function resetTTSButtons() {
+            const btnOrig = document.getElementById('btn-tts-original');
+            if (btnOrig) {
+                btnOrig.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                btnOrig.style.color = '';
+            }
+            const btnTrans = document.getElementById('btn-tts-translation');
+            if (btnTrans) {
+                btnTrans.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                btnTrans.style.color = '';
+            }
+        }
+
+        function updateTTSRate(val) {
+            localStorage.setItem('reader-tts-rate', val);
+            const display = document.getElementById('settings-tts-rate-val');
+            if (display) display.innerText = `${parseFloat(val).toFixed(1)}x`;
+        }
+
+        function updateTTSVoice(val) {
+            selectedVoiceName = val;
+            localStorage.setItem('reader-tts-voice', val);
+        }
+
+        function loadVoices() {
+            if (typeof speechSynthesis === 'undefined') return;
+            
+            availableVoices = speechSynthesis.getVoices();
+            const voiceSelect = document.getElementById('settings-tts-voice');
+            if (!voiceSelect) return;
+            
+            voiceSelect.innerHTML = '<option value="">Default System Voice</option>';
+            
+            const ocrLang = (window.OCR_DATA && window.OCR_DATA.language) ? window.OCR_DATA.language.toLowerCase() : "ch";
+            let langPrefix = "zh";
+            if (ocrLang === 'ja' || ocrLang === 'jp' || ocrLang === 'japanese') {
+                langPrefix = "ja";
+            } else if (ocrLang === 'en' || ocrLang === 'english') {
+                langPrefix = "en";
+            }
+            
+            const filteredVoices = availableVoices.filter(v => {
+                const l = v.lang.toLowerCase();
+                return l.startsWith(langPrefix) || l.startsWith('en');
+            });
+            
+            filteredVoices.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.innerText = `${v.name} (${v.lang})`;
+                if (v.name === selectedVoiceName) {
+                    opt.selected = true;
+                }
+                voiceSelect.appendChild(opt);
+            });
+        }
+    </script>
+</body>
+</html>

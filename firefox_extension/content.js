@@ -3,6 +3,77 @@ let startX, startY;
 let selectionBox = null;
 let isSelecting = false;
 
+// --- Extension Text-to-Speech (TTS) Engine ---
+let ttsPlayingBtn = null;
+let extensionUtterance = null;
+
+const speakerSvg = `
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+</svg>
+`;
+
+const stopSvg = `
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
+    <rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect>
+</svg>
+`;
+
+function stopExtensionTTS() {
+    window.speechSynthesis.cancel();
+    if (ttsPlayingBtn) {
+        ttsPlayingBtn.innerHTML = speakerSvg;
+        ttsPlayingBtn.style.color = '#94a3b8';
+        ttsPlayingBtn = null;
+    }
+    extensionUtterance = null;
+}
+
+function toggleExtensionSpeak(text, lang, btn) {
+    if (ttsPlayingBtn === btn) {
+        stopExtensionTTS();
+        return;
+    }
+    
+    stopExtensionTTS();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    
+    utterance.onend = () => {
+        if (ttsPlayingBtn === btn) {
+            stopExtensionTTS();
+        }
+    };
+    utterance.onerror = () => {
+        if (ttsPlayingBtn === btn) {
+            stopExtensionTTS();
+        }
+    };
+
+    btn.innerHTML = stopSvg;
+    btn.style.color = '#38bdf8';
+    ttsPlayingBtn = btn;
+    extensionUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+}
+
+function detectLanguage(text, words) {
+    if (words && words.length > 0 && words.some(w => !w.is_punctuation)) {
+        return 'zh-CN';
+    }
+    // Check for Japanese characters (Hiragana/Katakana)
+    if (/[\u3040-\u309f\u30a0-\u30ff]/.test(text)) {
+        return 'ja-JP';
+    }
+    // Check for Chinese characters
+    if (/[\u4e00-\u9fa5]/.test(text)) {
+        return 'zh-CN';
+    }
+    return 'en-US';
+}
+
 console.log("Manhua OCR Firefox content script loaded.");
 
 function initSelection() {
@@ -308,6 +379,7 @@ function showTranslation(rect, text, translation, words) {
     `;
     closeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        stopExtensionTTS();
         resultBox.remove();
     });
     closeBtn.addEventListener('mouseenter', () => {
@@ -323,6 +395,47 @@ function showTranslation(rect, text, translation, words) {
     header.appendChild(closeBtn);
     resultBox.appendChild(header);
 
+    const transContainer = document.createElement('div');
+    transContainer.style.cssText = `
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    `;
+
+    const transHeader = document.createElement('div');
+    transHeader.style.cssText = `
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    `;
+
+    const transLabel = document.createElement('span');
+    transLabel.innerText = "ENGLISH TRANSLATION";
+    transLabel.style.cssText = `
+        font-size: 9px;
+        font-weight: 700;
+        color: #94a3b8;
+        letter-spacing: 0.05em;
+    `;
+
+    const ttsTransBtn = document.createElement('button');
+    ttsTransBtn.innerHTML = speakerSvg;
+    ttsTransBtn.style.cssText = `
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        transition: color 0.2s;
+    `;
+    ttsTransBtn.title = "Speak Translation";
+    ttsTransBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleExtensionSpeak(translation || "", 'en-US', ttsTransBtn);
+    });
+
     const transDiv = document.createElement('div');
     transDiv.style.cssText = `
         font-size: 15px;
@@ -332,7 +445,12 @@ function showTranslation(rect, text, translation, words) {
         word-break: break-word;
     `;
     transDiv.innerText = translation || "Translation pending...";
-    resultBox.appendChild(transDiv);
+
+    transHeader.appendChild(transLabel);
+    transHeader.appendChild(ttsTransBtn);
+    transContainer.appendChild(transHeader);
+    transContainer.appendChild(transDiv);
+    resultBox.appendChild(transContainer);
 
     const originalContainer = document.createElement('div');
     originalContainer.style.cssText = `
@@ -345,6 +463,13 @@ function showTranslation(rect, text, translation, words) {
         gap: 6px;
     `;
     
+    const origHeader = document.createElement('div');
+    origHeader.style.cssText = `
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    `;
+
     const origLabel = document.createElement('span');
     origLabel.innerText = "CHINESE (HOVER FOR DICTIONARY)";
     origLabel.style.cssText = `
@@ -353,6 +478,29 @@ function showTranslation(rect, text, translation, words) {
         color: #94a3b8;
         letter-spacing: 0.05em;
     `;
+
+    const ttsOrigBtn = document.createElement('button');
+    ttsOrigBtn.innerHTML = speakerSvg;
+    ttsOrigBtn.style.cssText = `
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        transition: color 0.2s;
+    `;
+    ttsOrigBtn.title = "Speak Original Text";
+    ttsOrigBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const detectedLang = detectLanguage(text, words);
+        toggleExtensionSpeak(text, detectedLang, ttsOrigBtn);
+    });
+
+    origHeader.appendChild(origLabel);
+    origHeader.appendChild(ttsOrigBtn);
+    originalContainer.appendChild(origHeader);
     
     const origText = document.createElement('span');
     origText.style.cssText = `
