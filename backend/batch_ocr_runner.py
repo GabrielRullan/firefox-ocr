@@ -9,12 +9,13 @@ import time
 sys.stdout.reconfigure(encoding='utf-8')
 
 def main():
-    parser = argparse.ArgumentParser(description="Batch OCR Runner for Yuling Shi Chapters")
+    parser = argparse.ArgumentParser(description="Batch OCR Runner for Comic Chapters")
     parser.add_argument("--single", help="Process only a single chapter directory name (e.g. 第22话)")
+    parser.add_argument("--manga", default="驭灵师", help="Name of the manga folder under the workspace (default: 驭灵师)")
     args = parser.parse_args()
     
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    manga_dir = os.path.abspath(os.path.join(script_dir, "..", "驭灵师"))
+    manga_dir = os.path.abspath(os.path.join(script_dir, "..", args.manga))
     cbz_ocr_script = os.path.join(script_dir, "cbz_ocr.py")
     
     if not os.path.exists(manga_dir):
@@ -30,8 +31,8 @@ def main():
             
     # Sort chapters numerically
     def get_num(name):
-        match = re.search(r"\d+", name)
-        return int(match.group()) if match else 9999
+        nums = [int(x) for x in re.findall(r"\d+", name)]
+        return nums if nums else [9999]
     chapters.sort(key=get_num)
     
     # Filter pending or single
@@ -69,9 +70,16 @@ def main():
         
         ch_start = time.time()
         
-        # Build command: python cbz_ocr.py <ch_path> --no-open
+        # Build command: python cbz_ocr.py <input> --no-open
         # We use sys.executable to ensure we use the same Python interpreter/venv
-        cmd = [sys.executable, cbz_ocr_script, ch_path, "--no-open"]
+        # If there's a .cbz or .zip file in the chapter directory, pass that as the input
+        # and specify the chapter directory as output. Otherwise, run on the directory.
+        cbz_files = [f for f in os.listdir(ch_path) if f.lower().endswith(('.cbz', '.zip'))]
+        if cbz_files:
+            input_path = os.path.join(ch_path, cbz_files[0])
+            cmd = [sys.executable, cbz_ocr_script, input_path, "-o", ch_path, "--no-open"]
+        else:
+            cmd = [sys.executable, cbz_ocr_script, ch_path, "--no-open"]
         
         try:
             # We run it and let its stdout/stderr flow to console
