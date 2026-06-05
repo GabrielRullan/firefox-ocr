@@ -35,6 +35,9 @@ This document serves as a technical handoff and knowledge base for AI agents wor
 - [x] **UI Card Overlay**: Created beautiful, responsive HSL styled float cards inside `content.js` to render the English translation alongside collapsible Chinese text.
 - [x] **CC-CEDICT Dictionary Lookup**: Integrated high-speed local parsing of CC-CEDICT (197k+ entries), Maximum Forward Matching (MaxMatch) word segmentation on the backend, and interactive hover tooltip UI cards on the frontend showing pinyin and translations.
 - [x] **Auto-Bubble Detection**: Research using a custom OpenCV bubble contour detection pipeline to automate screenshot capture.
+- [x] **Manga-Specific Folder Organization**: Created a utility script `organize_chapters.py` to organize all 182 chapters of the new comic `仙王的日常生活` into folders of the pattern `第<prefix>话/`.
+- [x] **Generalized Batch Runner**: Updated `batch_ocr_runner.py` to support CLI argument `--manga` (default: `驭灵师`) and support extracting and running OCR directly from local `.cbz`/`.zip` files located within the chapter directories.
+- [x] **Processed First Chapter of New Comic**: Successfully completed OCR, translation, word segmentation, and standalone reader index.html generation for `仙王的日常生活`'s first chapter (`第001-1话`).
 
 ## Development Commands
 - **Backend**: `python main.py`
