@@ -211,7 +211,11 @@
             align-items: flex-start;
             padding: 24px;
             scroll-behavior: smooth;
+            transition: padding-right 0.3s cubic-bezier(0.16, 1, 0.3, 1), padding-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow-anchor: none; /* Disable browser scroll anchoring feedback loops */
         }
+
+
 
         /* --- Page Layouts --- */
         /* Horizontal Mode */
@@ -326,6 +330,10 @@
 
         /* --- Premium Panels --- */
         .side-panel {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
             width: var(--sidebar-width);
             background: var(--glass-bg);
             backdrop-filter: blur(16px);
@@ -335,16 +343,14 @@
             flex-direction: column;
             z-index: 90;
             box-shadow: -10px 0 30px rgba(0, 0, 0, 0.3);
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), width 0.3s, height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateX(0);
         }
 
         .side-panel.collapsed {
             transform: translateX(100%);
-            position: absolute;
-            right: 0;
-            top: 0;
-            bottom: 0;
         }
+
 
         .panel-header {
             padding: 20px 24px;
@@ -660,7 +666,7 @@
         /* --- Footer/Pager Navigation --- */
         .footer-nav {
             position: absolute;
-            bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+            bottom: calc(70px + env(safe-area-inset-bottom, 0px));
             left: 50%;
             transform: translateX(-50%);
             background: rgba(15, 23, 42, 0.85);
@@ -690,6 +696,9 @@
         @media (min-width: 769px) {
             .main-layout.side-panel-open .footer-nav {
                 left: calc(50% - var(--sidebar-width) / 2);
+            }
+            .main-layout.side-panel-open .workspace {
+                padding-right: calc(var(--sidebar-width) + 24px) !important;
             }
         }
 
@@ -878,7 +887,7 @@
                 padding: 16px;
             }
             .footer-nav {
-                bottom: calc(40px + env(safe-area-inset-bottom, 0px)); /* Align with bottom when collapsed */
+                bottom: calc(70px + env(safe-area-inset-bottom, 0px)); /* Align with bottom when collapsed */
             }
             .footer-nav.hidden {
                 transform: translate(-50%, 20px);
@@ -1219,6 +1228,7 @@
         let currentUtterance = null;
         let ttsTypePlaying = null; // 'original' or 'translation' or null
         let isChangingLayout = false;
+        let layoutChangeTime = 0;
         let availableVoices = [];
         let selectedVoiceName = localStorage.getItem('reader-tts-voice') || '';
 
@@ -1239,11 +1249,16 @@
 
         // Initialize application
         document.addEventListener('DOMContentLoaded', () => {
+            // Disable automatic browser scroll restoration to prevent jumps
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
+
             // Setup keyboard listeners
             document.addEventListener('keydown', handleKeyDown);
             
             // Listen for window resizes to maintain viewport logic
-            window.addEventListener('resize', handleWindowResize);
+            window.addEventListener('resize', onWindowResizeEvent);
             
             // Initialize mobile bottom sheet gestures
             initBottomSheetGestures();
@@ -1341,11 +1356,12 @@
                     
                     container.appendChild(img);
                     container.appendChild(overlay);
-                    workspace.appendChild(container);
                     
-                    // Adjust size & Render boxes
+                    // Adjust size & Render boxes BEFORE appending to prevent layout transition loops
                     adjustPageSize(container, page.width, page.height);
                     renderPageBoxes(overlay, page, pIdx);
+                    
+                    workspace.appendChild(container);
                 });
             }
         }
@@ -1408,13 +1424,13 @@
             let bottomPadding = isMobile ? 0 : 24;
             
             if (layoutMode === 'horizontal') {
-                let footerSpacing = 88; // Default pager height (54px) + offsets
+                let footerSpacing = 118; // Default pager height (70px) + offsets
                 if (isMobile) {
                     const sidePanel = document.getElementById('side-panel');
                     if (sidePanel && !sidePanel.classList.contains('collapsed')) {
-                        footerSpacing = sidePanel.offsetHeight + 60; // side panel + pager
+                        footerSpacing = sidePanel.offsetHeight + 90; // side panel + pager
                     } else {
-                        footerSpacing = 60;
+                        footerSpacing = 90;
                     }
                 }
                 bottomPadding = footerSpacing;
@@ -1425,8 +1441,15 @@
                 workspace.style.paddingTop = `${topPadding}px`;
             }
 
-            const wsWidth = workspace.clientWidth - (isMobile ? 0 : 48);
-            let wsHeight = workspace.clientHeight - topPadding - bottomPadding;
+            const mainLayout = document.querySelector('.main-layout') || document.body;
+            const sidePanel = document.getElementById('side-panel');
+            
+            let wsWidth = mainLayout.clientWidth - (isMobile ? 0 : 48);
+            if (!isMobile && sidePanel && !sidePanel.classList.contains('collapsed')) {
+                wsWidth -= 400; // Subtract the sidebar width
+            }
+            
+            let wsHeight = mainLayout.clientHeight - topPadding - bottomPadding;
             
             if (layoutMode === 'horizontal') {
                 if (zoomMode === 'fit-page') {
@@ -1494,7 +1517,10 @@
 
         // Update layouts (Page-by-page or Vertical continuous)
         function setLayoutMode(mode) {
+            if (layoutMode === mode) return;
+
             isChangingLayout = true;
+            layoutChangeTime = Date.now();
             layoutMode = mode;
             
             const btnHoriz = document.getElementById('btn-mode-horizontal');
@@ -1526,7 +1552,11 @@
             renderReader();
             
             if (mode === 'vertical') {
-                scrollToPage(currentPageIndex);
+                currentPageIndex = 0;
+                scrollToPage(0);
+            } else {
+                workspace.scrollTop = 0;
+                workspace.scrollLeft = 0;
             }
             
             // If something was selected, try to scroll it into view
@@ -1793,6 +1823,18 @@
         }
 
         // Handle browser resize
+        let lastWindowWidth = window.innerWidth;
+        let lastWindowHeight = window.innerHeight;
+
+        function onWindowResizeEvent() {
+            if (window.innerWidth === lastWindowWidth && window.innerHeight === lastWindowHeight) {
+                return; // Ignore false-alarm resize events (e.g. scrollbar toggles in Firefox)
+            }
+            lastWindowWidth = window.innerWidth;
+            lastWindowHeight = window.innerHeight;
+            handleWindowResize();
+        }
+
         function handleWindowResize() {
             adjustFooterNavPosition();
             if (layoutMode === 'horizontal') {
@@ -1817,26 +1859,29 @@
                     const panelHeight = sidePanel.offsetHeight;
                     footerNav.style.bottom = `${panelHeight + 16}px`;
                 } else {
-                    footerNav.style.bottom = 'calc(40px + env(safe-area-inset-bottom, 0px))';
+                    footerNav.style.bottom = 'calc(70px + env(safe-area-inset-bottom, 0px))';
                 }
             } else {
-                footerNav.style.bottom = 'calc(40px + env(safe-area-inset-bottom, 0px))';
+                footerNav.style.bottom = 'calc(70px + env(safe-area-inset-bottom, 0px))';
             }
         }
 
         // Restores active page view when transitioning layouts
         function scrollToPage(pIdx) {
-            setTimeout(() => {
+            const doScroll = () => {
                 const pageCont = document.getElementById(`page-container-${pIdx}`);
                 if (pageCont) {
-                    pageCont.scrollIntoView({ behavior: 'auto', block: 'start' });
+                    workspace.scrollTop = pageCont.offsetTop;
                 }
-            }, 50);
+            };
+            setTimeout(doScroll, 30);
+            setTimeout(doScroll, 100);
+            setTimeout(doScroll, 250);
         }
 
         // Track active page in continuous vertical scroll
         function handleVerticalScroll() {
-            if (layoutMode !== 'vertical' || isChangingLayout) return;
+            if (layoutMode !== 'vertical' || isChangingLayout || (Date.now() - layoutChangeTime < 800)) return;
 
             // Find which page container is currently in the middle of the viewport (excluding horizontal container)
             const children = Array.from(workspace.querySelectorAll('.page-container:not(#horizontal-page-container)'));
@@ -2230,11 +2275,11 @@
             
             const rect = workspace.getBoundingClientRect();
             const clickX = e.clientX - rect.left;
-            const wsWidth = rect.width;
+            const visibleWidth = workspace.clientWidth; // Excludes padding covered by absolute side-panel
             
-            if (clickX < wsWidth * 0.3) {
+            if (clickX < visibleWidth * 0.3) {
                 prevPage();
-            } else if (clickX > wsWidth * 0.7) {
+            } else if (clickX > visibleWidth * 0.7 && clickX < visibleWidth) {
                 nextPage();
             }
         });
@@ -2269,25 +2314,44 @@
             if (!text) return;
 
             const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = lang;
+            
+            // Re-fetch voices just in case they loaded late
+            if (typeof speechSynthesis !== 'undefined') {
+                availableVoices = speechSynthesis.getVoices();
+            }
+
+            let voiceToUse = null;
+            if (availableVoices && availableVoices.length > 0) {
+                // 1. Try to find the exact matched voice selected by user
+                if (selectedVoiceName) {
+                    voiceToUse = availableVoices.find(v => v.name === selectedVoiceName);
+                }
+                
+                // 2. If no selected voice or selected voice not found, find the first voice matching target language
+                if (!voiceToUse) {
+                    const prefix = lang.split('-')[0].toLowerCase(); // e.g. "zh" or "ja" or "en"
+                    // Try to find a voice that matches the language prefix
+                    voiceToUse = availableVoices.find(v => v.lang.toLowerCase().startsWith(prefix));
+                    
+                    // Specific fallback: if prefix is "zh", search for "zh", "cn", "hk", "tw"
+                    if (!voiceToUse && prefix === 'zh') {
+                        voiceToUse = availableVoices.find(v => {
+                            const l = v.lang.toLowerCase();
+                            return l.includes('zh') || l.includes('cn') || l.includes('chinese');
+                        });
+                    }
+                }
+            }
+
+            if (voiceToUse) {
+                utterance.voice = voiceToUse;
+                utterance.lang = voiceToUse.lang; // Align utterance lang with the matched voice
+            } else {
+                utterance.lang = lang;
+            }
             
             const rate = parseFloat(localStorage.getItem('reader-tts-rate') || '1.0');
             utterance.rate = rate;
-
-            // Apply custom voice if selected
-            if (selectedVoiceName && availableVoices.length > 0) {
-                const matchedVoice = availableVoices.find(v => v.name === selectedVoiceName);
-                if (matchedVoice) {
-                    utterance.voice = matchedVoice;
-                }
-            } else if (availableVoices.length > 0) {
-                // Auto-fallback: Find the first voice matching the target language prefix
-                const prefix = lang.split('-')[0].toLowerCase();
-                const matchedVoice = availableVoices.find(v => v.lang.toLowerCase().startsWith(prefix));
-                if (matchedVoice) {
-                    utterance.voice = matchedVoice;
-                }
-            }
 
             const btn = document.getElementById(type === 'original' ? 'btn-tts-original' : 'btn-tts-translation');
             if (btn) {
@@ -2363,7 +2427,7 @@
             
             const filteredVoices = availableVoices.filter(v => {
                 const l = v.lang.toLowerCase();
-                return l.startsWith(langPrefix) || l.startsWith('en');
+                return l.startsWith(langPrefix) || l.startsWith('en') || l.startsWith('zh') || l.startsWith('ja');
             });
             
             filteredVoices.forEach(v => {
