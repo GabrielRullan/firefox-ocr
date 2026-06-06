@@ -62,9 +62,9 @@ A browser extension and local backend server designed to perform OCR (Optical Ch
 
 ## CBZ OCR Script & Web Reader
 
-You can also run OCR on a complete local `.cbz` (Comic Book Zip) file to generate a self-contained, interactive web reader.
+You can also run OCR on a complete local `.cbz` (Comic Book Zip) file to generate a self-contained, interactive web reader, or batch-process folders containing multiple chapters.
 
-### Execution
+### Single Chapter Execution
 
 1. Navigate to the `backend` directory.
 2. Run the script using the virtual environment:
@@ -76,6 +76,20 @@ You can also run OCR on a complete local `.cbz` (Comic Book Zip) file to generat
    - `--output-dir <path>` or `-o <path>`: Custom output folder. By default, it creates a folder named `<cbz_filename>_reader/` in the same directory as the `.cbz`.
    - `--no-translate`: Skip translation to English.
    - `--no-open`: Disable automatically opening the browser when done.
+
+### Batch Processing Multi-Chapter Comics
+
+To run OCR, translation, CEDICT dictionary lookup, and index reader generation in batch across all chapters:
+1. Ensure each chapter subdirectory under the manga directory contains the chapter's `.cbz` or `.zip` file (e.g. `仙王的日常生活/第001-1话/001-1 妖王降临！_937a81.cbz`).
+2. Run the batch script:
+   ```bash
+   python backend/batch_ocr_runner.py --manga "仙王的日常生活" [options]
+   ```
+   **Options:**
+   - `--manga <manga_name>`: The subdirectory name of the manga (e.g. `驭灵师`, `仙王的日常生活`).
+   - `--single <chapter_name>`: Run OCR on only a single specific chapter directory (e.g. `--single 第001-2话`).
+   
+   The batch script will skip any chapters that already have a generated `index.html` file, making it easy to pause and resume.
 
 ### Interactive Web Reader
 

@@ -28,6 +28,7 @@ This document serves as a technical handoff and knowledge base for AI agents wor
   - Chrome uses Manifest V3 (`background.js` is a service worker).
   - Firefox currently uses Manifest V2 (or V3 with different API implementations).
   - `captureVisibleTab` requires specific permissions and must be called from the background script.
+- **Vertical Scroll Flex Centering**: In Scroll Mode (`mode-vertical`), `.workspace.mode-vertical` must use `justify-content: flex-start` to override the base class's `justify-content: center`. Centering a vertical stack that is taller than the viewport causes the browser to push pages at the top (e.g. page 1 to 28) into the negative scroll coordinate space, making them inaccessible.
 
 ## Roadmap & Tasks
 - [x] **Translation Layer**: Integrated Google Translate's free API directly into the FastAPI backend (sentence-level translation).
@@ -37,7 +38,7 @@ This document serves as a technical handoff and knowledge base for AI agents wor
 - [x] **Auto-Bubble Detection**: Research using a custom OpenCV bubble contour detection pipeline to automate screenshot capture.
 - [x] **Manga-Specific Folder Organization**: Created a utility script `organize_chapters.py` to organize all 182 chapters of the new comic `仙王的日常生活` into folders of the pattern `第<prefix>话/`.
 - [x] **Generalized Batch Runner**: Updated `batch_ocr_runner.py` to support CLI argument `--manga` (default: `驭灵师`) and support extracting and running OCR directly from local `.cbz`/`.zip` files located within the chapter directories.
-- [x] **Processed First Chapter of New Comic**: Successfully completed OCR, translation, word segmentation, and standalone reader index.html generation for `仙王的日常生活`'s first chapter (`第001-1话`).
+- [x] **Batch OCR Progress for New Comic**: Successfully completed OCR, translation, word segmentation, and standalone reader `index.html` generation for **56 chapters** of `仙王的日常生活` (up to `第055话`).
 
 ## Development Commands
 - **Backend**: `python main.py`
